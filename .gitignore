@@ -1,0 +1,43 @@
+# Python
+*.py[cod]
+__pycache__/
+.venv/
+*.egg-info/
+
+# Data (raw data is large, index is generated)
+data/
+*.pkl
+
+# Environment
+.env
+
+# IDE
+.idea/
+.vscode/
+.claude/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Build
+dist/
+# Dashboard bundle mirrored into the crate by rust/build.rs (embedded, not source)
+webdist/
+*.egg
+# Load-harness k6 reports (rust/tests/perf/load/run.sh)
+rust/tests/perf/load/out/
+# Standard-dataset benchmark reports and cached corpora
+rust/tests/perf/bench/out/
+rust/tests/perf/bench/data/
+# FastEmbed model downloads for explicit local load-test runs
+.fastembed_cache/
+
+# Logs
+*.log
+
+# uv
+uv.lock
+
+# Local-only
+CLAUDE.md
