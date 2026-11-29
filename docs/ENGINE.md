@@ -137,6 +137,11 @@ clients (Gemini, OpenAI, Voyage) follow no redirect, so a key and document
 content never go to a host other than the configured one; a redirect fails the
 call.
 
+`embed::gemini::Embedder::with_send_check` takes a shared callback that returns
+`Result<()>` immediately before each Gemini HTTP send, including rate-limit
+retries and image fallback. A refusal returns `embed::gemini::SendRefused` with
+the caller's error as its source and skips the send, retry, and fallback.
+
 The embed cache is `<index_dir>/embed_cache/{provider}--{model}--{dim}.bin`. A
 key is the sha256 of the key format version (4), provider, model, dimensions,
 the native dimension of a tiling embedder (0 for a native one), task format,

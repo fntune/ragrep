@@ -276,14 +276,22 @@ fn http_clients(
     ingest_timeout: std::time::Duration,
     concurrency: usize,
 ) -> Result<(reqwest::blocking::Client, reqwest::blocking::Client)> {
+    http_clients_with(ingest_timeout, concurrency, crate::http::client)
+}
+
+fn http_clients_with(
+    ingest_timeout: std::time::Duration,
+    concurrency: usize,
+    builder: impl Fn() -> reqwest::blocking::ClientBuilder,
+) -> Result<(reqwest::blocking::Client, reqwest::blocking::Client)> {
     // HTTP/2 can put all ingest requests behind one flow-control window.
     // Concurrent responses share bandwidth, so their timeout grows with the window.
-    let ingest = crate::http::client()
+    let ingest = builder()
         .http1_only()
         .timeout(ingest_timeout * concurrency.max(1) as u32)
         .build()
         .context("building HTTP client")?;
-    let query = crate::http::client()
+    let query = builder()
         .timeout(query_timeout())
         .build()
         .context("building query HTTP client")?;

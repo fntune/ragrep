@@ -2227,6 +2227,7 @@ dependencies = [
  "tracing",
  "uuid",
  "wide",
+ "zeroize",
 ]
 
 [[package]]

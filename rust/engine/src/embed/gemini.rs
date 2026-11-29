@@ -7,7 +7,7 @@
 
 use std::borrow::Cow;
 use std::path::Path;
-use std::sync::{Mutex, PoisonError};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
 use std::time::Duration;
 
@@ -16,6 +16,7 @@ use base64::Engine as _;
 use reqwest::StatusCode;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
+use zeroize::Zeroizing;
 
 use super::{Input, Part};
 use crate::http::throttle::Throttle;
@@ -69,14 +70,41 @@ enum ImageRoute {
     Single,
 }
 
-#[derive(Clone, Copy)]
-enum Task {
+/// The purpose of the inputs in a Gemini request.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Task {
     Query,
     Document,
 }
 
+/// Runs before each Gemini HTTP send. An error refuses that send.
+pub type SendCheck = dyn Fn(&mut SendAttempt) -> Result<()> + Send + Sync;
+
+/// The request being checked and any guard that must live until it returns.
+pub struct SendAttempt {
+    task: Task,
+    guard: Option<Box<dyn Send>>,
+}
+
+impl SendAttempt {
+    /// Whether the request carries queries or documents.
+    pub fn task(&self) -> Task {
+        self.task
+    }
+
+    /// Keep a caller's guard alive through the send and response handling.
+    pub fn hold_guard(&mut self, guard: impl Send + 'static) {
+        self.guard = Some(Box::new(guard));
+    }
+}
+
+/// The caller refused to send a Gemini request. The source is the caller's error.
+#[derive(Debug, thiserror::Error)]
+#[error("Gemini send refused: {0}")]
+pub struct SendRefused(#[source] anyhow::Error);
+
 pub struct Embedder {
-    api_key: String,
+    api_key: Zeroizing<String>,
     model: String,
     /// `models/{model}`, the model name inside a request body.
     name: String,
@@ -89,6 +117,7 @@ pub struct Embedder {
     client: reqwest::blocking::Client,
     /// Short-timeout client for served queries (fails fast → BM25 + breaker).
     query_client: reqwest::blocking::Client,
+    send_check: Option<Arc<SendCheck>>,
 }
 
 impl Embedder {
@@ -110,7 +139,7 @@ impl Embedder {
         );
         let (client, query_client) = super::http_clients(REQUEST_TIMEOUT, concurrency)?;
         Ok(Self {
-            api_key,
+            api_key: Zeroizing::new(api_key),
             model: model.to_string(),
             name: format!("models/{model}"),
             dim: dim.unwrap_or(DEFAULT_DIM),
@@ -124,7 +153,20 @@ impl Embedder {
             concurrency,
             client,
             query_client,
+            send_check: None,
         })
+    }
+
+    /// Check permission after building each request and before sending it.
+    /// Engine retries and image fallback each make a new check.
+    pub fn with_send_check(mut self, check: Arc<SendCheck>) -> Result<Self> {
+        // Keep all retries on the checked path, including protocol retries.
+        (self.client, self.query_client) =
+            super::http_clients_with(REQUEST_TIMEOUT, self.concurrency, || {
+                crate::http::client().retry(reqwest::retry::never())
+            })?;
+        self.send_check = Some(check);
+        Ok(self)
     }
 
     fn request<'a>(&'a self, parts: Vec<RequestPart<'a>>, task: Task) -> Request<'a> {
@@ -224,7 +266,7 @@ impl Embedder {
                         ),
                     })
                     .collect();
-                self.batch(&requests, &throttle)
+                self.batch(&requests, task, &throttle)
             },
             progress,
         )
@@ -275,7 +317,7 @@ impl Embedder {
             let result = if call.single {
                 self.one(&requests[0], throttle).map(|vector| vec![vector])
             } else {
-                self.batch(&requests, throttle)
+                self.batch(&requests, Task::Document, throttle)
             };
             match result {
                 Ok(done) => {
@@ -308,15 +350,20 @@ impl Embedder {
 
     fn one(&self, request: &Request<'_>, throttle: &Mutex<Throttle>) -> Result<Vec<f32>> {
         let response: OneResponse = with_retry(throttle, || {
-            self.post(&self.client, "embedContent", request)
+            self.post(&self.client, "embedContent", Task::Document, request)
         })?;
         Ok(self.checked(vec![response.embedding.values], 1)?.remove(0))
     }
 
-    fn batch(&self, requests: &[Request<'_>], throttle: &Mutex<Throttle>) -> Result<Vec<Vec<f32>>> {
+    fn batch(
+        &self,
+        requests: &[Request<'_>],
+        task: Task,
+        throttle: &Mutex<Throttle>,
+    ) -> Result<Vec<Vec<f32>>> {
         let body = BatchRequest { requests };
         let response: BatchResponse = with_retry(throttle, || {
-            self.post(&self.client, "batchEmbedContents", &body)
+            self.post(&self.client, "batchEmbedContents", task, &body)
         })?;
         self.checked(
             response.embeddings.into_iter().map(|e| e.values).collect(),
@@ -348,6 +395,7 @@ impl Embedder {
         &self,
         client: &reqwest::blocking::Client,
         verb: &'static str,
+        task: Task,
         body: &impl Serialize,
     ) -> Result<T> {
         let url = format!("{}/models/{}:{verb}", self.base, self.model);
@@ -355,12 +403,17 @@ impl Embedder {
         let request = if self.api_key.is_empty() {
             request
         } else {
-            request.header(KEY_HEADER, &self.api_key)
+            request.header(KEY_HEADER, self.api_key.as_str())
         };
-        let response = request
-            .json(body)
-            .send()
-            .with_context(|| format!("sending Gemini {verb} request"))?;
+        let context = || format!("sending Gemini {verb} request");
+        let request = request.json(body).build().with_context(context)?;
+        let mut attempt = SendAttempt { task, guard: None };
+        if let Some(check) = &self.send_check {
+            check(&mut attempt).map_err(SendRefused)?;
+        }
+        let response = client
+            .execute(request)
+            .with_context(context)?;
         let status = response.status();
         if !status.is_success() {
             let body = response.text().unwrap_or_default();
@@ -410,6 +463,7 @@ impl super::Embedder for Embedder {
         let response: OneResponse = self.post(
             &self.query_client,
             "embedContent",
+            Task::Query,
             &self.query_request(text),
         )?;
         Ok(self.checked(vec![response.embedding.values], 1)?.remove(0))
@@ -637,6 +691,11 @@ fn normalize(mut v: Vec<f32>) -> Vec<f32> {
 
 #[cfg(test)]
 mod tests {
+    use std::sync::{
+        atomic::{AtomicUsize, Ordering},
+        Weak,
+    };
+
     use super::*;
     use crate::embed::mock;
     use crate::embed::Embedder as _;
@@ -707,6 +766,107 @@ mod tests {
 
     fn single() -> (String, usize) {
         ("embedContent".into(), 1)
+    }
+
+    #[test]
+    fn send_check_runs_once_before_each_retry_and_image_fallback() {
+        for checked in [false, true] {
+            let guard = Arc::new(Mutex::new(Weak::<()>::new()));
+            let guards_at_receive = Arc::new(Mutex::new(Vec::new()));
+            let server = Arc::new(mock::Server::start({
+                let guard = Arc::clone(&guard);
+                let guards_at_receive = Arc::clone(&guards_at_receive);
+                move |index, req| {
+                    guards_at_receive
+                        .lock()
+                        .unwrap()
+                        .push(guard.lock().unwrap().upgrade().is_some());
+                    match index {
+                        0 | 1 => mock::Reply {
+                            status: if index == 0 { 429 } else { 400 },
+                            body: "{}".into(),
+                            location: None,
+                        },
+                        _ => reply(req),
+                    }
+                }
+            }));
+            let checks = Arc::new(Mutex::new(Vec::new()));
+            let mut embedder = multimodal(&server);
+            if checked {
+                let server = Arc::clone(&server);
+                let checks = Arc::clone(&checks);
+                let guard = Arc::clone(&guard);
+                embedder = embedder
+                    .with_send_check(Arc::new(move |attempt| {
+                        checks
+                            .lock()
+                            .unwrap()
+                            .push((attempt.task(), server.requests().len()));
+                        let active = Arc::new(());
+                        *guard.lock().unwrap() = Arc::downgrade(&active);
+                        attempt.hold_guard(active);
+                        Ok(())
+                    }))
+                    .unwrap();
+            }
+
+            let inputs = [Input::image("", "image/png", b"img0")];
+            assert_eq!(embed(&embedder, &inputs).unwrap(), [unit(0)]);
+            assert_eq!(embedder.embed_query("t1").unwrap(), unit(1));
+            assert_eq!(calls(&server), [batch(1), batch(1), single(), single()]);
+            assert_eq!(*guards_at_receive.lock().unwrap(), [checked; 4]);
+            assert!(guard.lock().unwrap().upgrade().is_none());
+            let checks = checks.lock().unwrap();
+            if checked {
+                assert_eq!(
+                    *checks,
+                    [
+                        (Task::Document, 0),
+                        (Task::Document, 1),
+                        (Task::Document, 2),
+                        (Task::Query, 3),
+                    ]
+                );
+            } else {
+                assert!(checks.is_empty());
+            }
+        }
+    }
+
+    #[test]
+    fn refused_send_does_not_reach_the_server_or_trigger_another_attempt() {
+        for first_status in [None, Some(429), Some(400)] {
+            let allowed = usize::from(first_status.is_some());
+            let server = mock::Server::start(move |_, _| mock::Reply {
+                status: first_status.unwrap_or(500),
+                body: "{}".into(),
+                location: None,
+            });
+            let checks = Arc::new(AtomicUsize::new(0));
+            let counted = Arc::clone(&checks);
+            let embedder = multimodal(&server)
+                .with_send_check(Arc::new(move |_| {
+                    if counted.fetch_add(1, Ordering::Relaxed) < allowed {
+                        return Ok(());
+                    }
+                    // The callback's error must never count as an HTTP response.
+                    Err(Failed {
+                        verb: "batchEmbedContents",
+                        status: StatusCode::BAD_REQUEST,
+                        body: "RESOURCE_EXHAUSTED".into(),
+                    }
+                    .into())
+                }))
+                .unwrap();
+
+            let error = embed(&embedder, &[Input::image("", "image/png", b"img0")]).unwrap_err();
+
+            assert!(error.is::<SendRefused>(), "{error:#}");
+            assert!(error.chain().any(|cause| cause.is::<Failed>()));
+            assert_eq!(checks.load(Ordering::Relaxed), allowed + 1);
+            assert_eq!(calls(&server), vec![batch(1); allowed]);
+        }
     }
 
     #[test]
