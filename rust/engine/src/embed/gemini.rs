@@ -99,9 +99,31 @@ impl SendAttempt {
 }
 
 /// The caller refused to send a Gemini request. The source is the caller's error.
-#[derive(Debug, thiserror::Error)]
-#[error("Gemini send refused: {0}")]
-pub struct SendRefused(#[source] anyhow::Error);
+#[derive(Clone, Debug)]
+pub struct SendRefused(Arc<anyhow::Error>);
+
+impl SendRefused {
+    fn new(source: anyhow::Error) -> Self {
+        Self(Arc::new(source))
+    }
+}
+
+impl std::fmt::Display for SendRefused {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "Gemini send refused: {}", self.0)
+    }
+}
+
+impl std::error::Error for SendRefused {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        Some(self.0.as_ref().as_ref())
+    }
+}
+
+#[cfg(test)]
+pub(crate) fn test_refusal() -> anyhow::Error {
+    SendRefused::new(anyhow::anyhow!("test authorization refused")).into()
+}
 
 pub struct Embedder {
     api_key: Zeroizing<String>,
@@ -409,7 +431,7 @@ impl Embedder {
         let request = request.json(body).build().with_context(context)?;
         let mut attempt = SendAttempt { task, guard: None };
         if let Some(check) = &self.send_check {
-            check(&mut attempt).map_err(SendRefused)?;
+            check(&mut attempt).map_err(SendRefused::new)?;
         }
         let response = client
             .execute(request)
@@ -832,6 +854,54 @@ mod tests {
                 assert!(checks.is_empty());
             }
         }
+    }
+
+    #[test]
+    fn checked_query_batch_is_dispatched_as_a_query() {
+        let server = mock::Server::start(|_, req| reply(req));
+        let embedder = multimodal(&server)
+            .with_send_check(Arc::new(|attempt| {
+                assert_eq!(attempt.task(), Task::Query);
+                Ok(())
+            }))
+            .unwrap();
+
+        assert_eq!(embedder.embed_queries(&["t0", "t1"], 2).unwrap(), [unit(0), unit(1)]);
+        assert_eq!(calls(&server), [batch(2)]);
+    }
+
+    #[test]
+    fn checked_send_holds_its_guard_until_the_body_is_read() {
+        struct Guard(std::sync::mpsc::Sender<()>);
+        impl Drop for Guard {
+            fn drop(&mut self) {
+                self.0.send(()).unwrap();
+            }
+        }
+
+        let (release, released) = std::sync::mpsc::channel();
+        let released = Arc::new(Mutex::new(released));
+        let held = Arc::new(Mutex::new(None));
+        let server = mock::Server::start_with_body_gate(|_, req| reply(req), {
+            let released = Arc::clone(&released);
+            let held = Arc::clone(&held);
+            move || {
+                *held.lock().unwrap() = Some(matches!(
+                    released.lock().unwrap().recv_timeout(Duration::from_millis(300)),
+                    Err(std::sync::mpsc::RecvTimeoutError::Timeout)
+                ));
+            }
+        });
+        let embedder = multimodal(&server)
+            .with_send_check(Arc::new(move |attempt| {
+                attempt.hold_guard(Guard(release.clone()));
+                Ok(())
+            }))
+            .unwrap();
+
+        assert_eq!(embedder.embed_query("t0").unwrap(), unit(0));
+        assert_eq!(*held.lock().unwrap(), Some(true));
+        released.lock().unwrap().try_recv().unwrap();
     }
 
     #[test]

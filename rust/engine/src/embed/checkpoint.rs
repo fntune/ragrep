@@ -324,9 +324,12 @@ pub fn run<T: Sync>(
     });
 
     if let Some((_, error)) = first_error {
-        save_checkpoint(checkpoint, &all, total, dim, &fp)?;
+        let checkpoint = match save_checkpoint(checkpoint, &all, total, dim, &fp) {
+            Ok(()) => "checkpoint saved".to_owned(),
+            Err(error) => format!("checkpoint write failed: {error:#}"),
+        };
         return Err(error).with_context(|| {
-            format!("embed failed at {}/{} (checkpoint saved)", all.len(), total)
+            format!("embed failed at {}/{} ({checkpoint})", all.len(), total)
         });
     }
 
@@ -512,6 +515,26 @@ mod tests {
         let texts = ["a"];
         let err = run_sequential(&texts, 0, None, 1, |_| Ok(vec![vec![1.0]])).unwrap_err();
         assert!(format!("{err}").contains("api_batch"));
+    }
+
+    #[test]
+    fn checkpoint_write_failure_preserves_send_refusal() {
+        let dir = tempdir().unwrap();
+        let blocked = dir.path().join("blocked");
+        std::fs::write(&blocked, "file in place of the checkpoint directory").unwrap();
+        let ckpt = blocked.join("ck.bin");
+        let error = run_sequential(&["one", "two"], 1, Some(&ckpt), 1, |batch| {
+            if batch == ["one"] {
+                Ok(vec![vec![1.0]])
+            } else {
+                Err(crate::embed::gemini::test_refusal())
+            }
+        })
+        .unwrap_err();
+
+        assert!(error.is::<crate::embed::gemini::SendRefused>(), "{error:#}");
+        assert!(format!("{error:#}").contains("checkpoint"));
+        assert!(format!("{error:#}").contains("blocked"));
     }
 
     #[test]

@@ -49,6 +49,12 @@ pub enum BreakerState {
     Open,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Admission {
+    Call,
+    Probe,
+}
+
 struct Inner {
     state: BreakerState,
     consecutive_failures: u32,
@@ -130,21 +136,36 @@ impl CircuitBreaker {
     /// (the caller that observes the cooldown elapsed); concurrent callers see
     /// half-open and are rejected.
     pub fn allow(&self) -> bool {
+        self.admit().is_some()
+    }
+
+    pub(crate) fn admit(&self) -> Option<Admission> {
         if !self.enabled {
-            return true;
+            return Some(Admission::Call);
         }
         let mut inner = self.inner.lock().unwrap_or_else(PoisonError::into_inner);
         match inner.state {
-            BreakerState::Closed => true,
-            BreakerState::HalfOpen => false,
+            BreakerState::Closed => Some(Admission::Call),
+            BreakerState::HalfOpen => None,
             BreakerState::Open => {
                 let now = self.clock.now_ms();
                 if now.saturating_sub(inner.opened_at_ms) >= self.cooldown_ms {
                     inner.state = BreakerState::HalfOpen;
-                    true
+                    Some(Admission::Probe)
                 } else {
-                    false
+                    None
                 }
+            }
+        }
+    }
+
+    /// A caller that did not reach the provider leaves the failure count and
+    /// cooldown intact. Release an unused probe so the next call can try it.
+    pub(crate) fn on_skip(&self, admission: Admission) {
+        if admission == Admission::Probe {
+            let mut inner = self.inner.lock().unwrap_or_else(PoisonError::into_inner);
+            if inner.state == BreakerState::HalfOpen {
+                inner.state = BreakerState::Open;
             }
         }
     }

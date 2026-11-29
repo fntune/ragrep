@@ -60,6 +60,14 @@ pub struct Server {
 
 impl Server {
     pub fn start(responder: impl Fn(usize, &Captured) -> Reply + Send + Sync + 'static) -> Self {
+        Self::start_with_body_gate(responder, || {})
+    }
+
+    pub fn start_with_body_gate(
+        responder: impl Fn(usize, &Captured) -> Reply + Send + Sync + 'static,
+        before_body: impl Fn() + Send + Sync + 'static,
+    ) -> Self {
+        let before_body = Arc::new(before_body);
         let listener = TcpListener::bind("127.0.0.1:0").expect("bind mock embed server");
         let addr = listener.local_addr().expect("mock server addr");
         let requests: Arc<Mutex<Vec<Captured>>> = Arc::default();
@@ -79,7 +87,8 @@ impl Server {
                     let responder = Arc::clone(&responder);
                     // Detached per-connection thread: it ends when the reply is
                     // written, well before the test joins the accept loop.
-                    std::thread::spawn(move || handle(stream, &requests, &*responder));
+                    let before_body = Arc::clone(&before_body);
+                    std::thread::spawn(move || handle(stream, &requests, &*responder, &*before_body));
                 }
             })
         };
@@ -115,7 +124,12 @@ impl Drop for Server {
     }
 }
 
-fn handle(stream: TcpStream, requests: &Mutex<Vec<Captured>>, responder: &Responder) {
+fn handle(
+    stream: TcpStream,
+    requests: &Mutex<Vec<Captured>>,
+    responder: &Responder,
+    before_body: &dyn Fn(),
+) {
     let Some((captured, mut stream)) = read_request(stream) else {
         return;
     };
@@ -136,12 +150,13 @@ fn handle(stream: TcpStream, requests: &Mutex<Vec<Captured>>, responder: &Respon
         .unwrap_or_default();
     let _ = write!(
         stream,
-        "HTTP/1.1 {} {}\r\nContent-Type: application/json\r\n{location}Content-Length: {}\r\nConnection: close\r\n\r\n{}",
+        "HTTP/1.1 {} {}\r\nContent-Type: application/json\r\n{location}Content-Length: {}\r\nConnection: close\r\n\r\n",
         reply.status,
         reason,
         reply.body.len(),
-        reply.body
     );
+    before_body();
+    let _ = stream.write_all(reply.body.as_bytes());
     let _ = stream.flush();
 }
 

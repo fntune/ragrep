@@ -141,6 +141,11 @@ call.
 `Result<()>` immediately before each Gemini HTTP send, including rate-limit
 retries and image fallback. A refusal returns `embed::gemini::SendRefused` with
 the caller's error as its source and skips the send, retry, and fallback.
+A checkpoint write failure adds diagnostic context to the refusal. Concurrent
+queries that share a computation can downcast the refusal to the same type.
+A refusal leaves the provider failure count unchanged and releases an unused
+circuit breaker probe. A guard registered by the callback stays alive until
+response handling completes.
 
 The embed cache is `<index_dir>/embed_cache/{provider}--{model}--{dim}.bin`. A
 key is the sha256 of the key format version (4), provider, model, dimensions,

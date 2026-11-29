@@ -343,16 +343,18 @@ impl Engine {
             return Ok(v);
         }
 
-        if !self.breaker.allow() {
+        let Some(admission) = self.breaker.admit() else {
             metrics::record_embed_query("breaker_open");
             metrics::set_embed_breaker_state(self.breaker.state());
             return Err(anyhow!("embed circuit open"));
-        }
+        };
 
         // Disjoint borrow: the single-flight closure touches the embedder and
         // `self.breaker` while `get_or_compute` borrows `self.query_cache`.
         let breaker = &self.breaker;
+        let mut computed = false;
         let compute = || {
+            computed = true;
             let started = Instant::now();
             metrics::inc_embed_inflight();
             let result = embedder.embed_query(query);
@@ -362,6 +364,7 @@ impl Engine {
                     metrics::observe_embed_query_duration(started);
                     breaker.on_success();
                 }
+                Err(e) if e.is::<embed::gemini::SendRefused>() => breaker.on_skip(admission),
                 Err(e) => {
                     if embed::is_timeout_error(e) {
                         metrics::record_embed_query_timeout();
@@ -372,6 +375,9 @@ impl Engine {
             result
         };
         let outcome = self.query_cache.get_or_compute(query, compute);
+        if !computed {
+            breaker.on_skip(admission);
+        }
         metrics::set_embed_breaker_state(self.breaker.state());
         match outcome {
             Ok((v, Source::Hit)) => {
@@ -445,6 +451,49 @@ mod tests {
         ) -> Result<Vec<Vec<f32>>> {
             Ok(texts.iter().map(|_| vec![1.0, 0.0]).collect())
         }
+    }
+
+    #[test]
+    fn send_refusal_does_not_trip_the_query_breaker_or_consume_its_probe() {
+        struct RefusingEmbedder;
+        impl Embedder for RefusingEmbedder {
+            fn provider(&self) -> &str { "fake" }
+            fn model(&self) -> &str { "fake" }
+            fn dim(&self) -> usize { 2 }
+            fn embed_query(&self, query: &str) -> Result<Vec<f32>> {
+                match query {
+                    "refused" => Err(embed::gemini::test_refusal()),
+                    "outage" => Err(anyhow!("test provider failure")),
+                    _ => Ok(vec![1.0, 0.0]),
+                }
+            }
+            fn embed_documents(
+                &self,
+                texts: &[&str],
+                batch_size: usize,
+                checkpoint: Option<&std::path::Path>,
+            ) -> Result<Vec<Vec<f32>>> {
+                DummyEmbedder.embed_documents(texts, batch_size, checkpoint)
+            }
+        }
+
+        let engine = Engine {
+            embedder: Some(Box::new(RefusingEmbedder)),
+            breaker: embed::breaker::CircuitBreaker::for_test(1, 0),
+            ..test_engine()
+        };
+        for _ in 0..5 {
+            assert!(engine.embed_query("refused").unwrap_err().is::<embed::gemini::SendRefused>());
+        }
+        assert_eq!(engine.breaker.state(), embed::breaker::BreakerState::Closed);
+        assert_eq!(engine.embed_query("allowed").unwrap(), [1.0, 0.0]);
+
+        assert!(engine.embed_query("outage").is_err());
+        assert_eq!(engine.breaker.state(), embed::breaker::BreakerState::Open);
+        assert!(engine.embed_query("refused").unwrap_err().is::<embed::gemini::SendRefused>());
+        assert_eq!(engine.breaker.state(), embed::breaker::BreakerState::Open);
+        assert_eq!(engine.embed_query("allowed").unwrap(), [1.0, 0.0]);
+        assert_eq!(engine.breaker.state(), embed::breaker::BreakerState::Closed);
     }
 
     struct PanickingEmbedder;

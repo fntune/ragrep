@@ -33,7 +33,7 @@ use std::sync::Arc;
 use anyhow::Result;
 use moka::sync::Cache;
 
-use super::cache::{self, Hash};
+use super::{cache::{self, Hash}, gemini::SendRefused};
 use crate::index::manifest::EmbedderManifest;
 
 pub const DEFAULT_CAPACITY: usize = 1024;
@@ -162,7 +162,7 @@ impl QueryCache {
                 ran = true;
                 compute().map(Arc::new)
             })
-            .map_err(|e| anyhow::anyhow!("{e}"))?;
+            .map_err(query_error)?;
         let source = if ran {
             Source::Computed
         } else {
@@ -199,6 +199,25 @@ impl QueryCache {
     pub fn is_empty(&self) -> bool {
         self.len() == 0
     }
+}
+
+fn query_error(error: Arc<anyhow::Error>) -> anyhow::Error {
+    let error = match Arc::try_unwrap(error) {
+        Ok(error) => return error,
+        Err(shared) => shared,
+    };
+    let Some(refusal) = error.downcast_ref::<SendRefused>() else {
+        return anyhow::anyhow!("{error}");
+    };
+    let context: Vec<_> = error
+        .chain()
+        .take_while(|cause| !cause.is::<SendRefused>())
+        .map(ToString::to_string)
+        .collect();
+    context
+        .into_iter()
+        .rev()
+        .fold(anyhow::Error::new(refusal.clone()), anyhow::Error::context)
 }
 
 impl Drop for QueryCache {
@@ -283,6 +302,37 @@ mod tests {
         assert!(c.get("x").is_none());
         seed(&c, "x", vec![9.0]);
         assert_eq!(c.get("x").unwrap(), vec![9.0]);
+    }
+
+    #[test]
+    fn concurrent_queries_share_a_typed_send_refusal() {
+        use std::sync::{atomic::{AtomicUsize, Ordering}, Barrier};
+        use std::time::Duration;
+
+        let cache = QueryCache::with_capacity(4);
+        let start = Barrier::new(4);
+        let calls = AtomicUsize::new(0);
+        let errors = std::thread::scope(|scope| {
+            let callers: Vec<_> = (0..4)
+                .map(|_| scope.spawn(|| {
+                    start.wait();
+                    cache.get_or_compute("same query", || {
+                        calls.fetch_add(1, Ordering::SeqCst);
+                        std::thread::sleep(Duration::from_millis(100));
+                        Err(crate::embed::gemini::test_refusal().context("checked query"))
+                    }).unwrap_err()
+                }))
+                .collect();
+            callers.into_iter().map(|caller| caller.join().unwrap()).collect::<Vec<_>>()
+        });
+
+        assert_eq!(calls.load(Ordering::SeqCst), 1);
+        for error in errors {
+            assert!(error.is::<crate::embed::gemini::SendRefused>(), "{error:#}");
+            assert!(format!("{error:#}").contains("checked query"));
+            assert!(error.chain().any(|cause| cause.to_string() == "test authorization refused"));
+        }
+        assert!(cache.is_empty());
     }
 
     #[test]
