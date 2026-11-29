@@ -1,0 +1,27 @@
+# Quick start config: runs fully offline with no API keys.
+# Run commands from the repository root, after copying the sample records
+# into the (gitignored) data directory:
+#   mkdir -p data/quickstart/raw/handbook
+#   cp examples/quickstart/handbook.jsonl data/quickstart/raw/handbook/records.jsonl
+#   ragrep ingest --config examples/quickstart/config.toml
+#
+# The `hash` embedder is deterministic and lexical, so it is for trying ragrep
+# out, not for real semantic search. Switch [embedding] to voyage, openai or
+# gemini (and set the matching API key) for production-quality retrieval.
+
+[data]
+raw_dir = "data/quickstart/raw"
+index_dir = "data/quickstart/index"
+
+[embedding]
+provider = "hash"
+model_name = "quickstart-hash"
+
+[reranker]
+provider = "none"
+model_name = "rerank-2.5"
+
+[[index]]
+id = "handbook"
+connector = "document"
+metadata_indexes = ["team"]

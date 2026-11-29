@@ -1,6 +1,81 @@
+[package]
+name = "ragrep"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.97.1"
+description = "Hybrid-retrieval engine over named knowledge indexes"
+license = "MIT"
+authors = ["fntune <hello@fntune.com>"]
+repository = "https://github.com/fntune/ragrep"
+readme = "../README.md"
+
 [workspace]
-members = ["engine"]
-resolver = "2"
+members = [".", "engine"]
+default-members = [".", "engine"]
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "ragrep"
+path = "src/main.rs"
+
+[dependencies]
+ragrep-engine = { path = "engine" }
+
+# core data + math
+libc = "0.2"
+rayon = "1"
+sha2 = "0.10"
+time = { version = "0.3", features = ["macros", "formatting", "parsing"] }
+base64 = "0.22"
+
+# serialization
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.8"
+
+# CLI + logging + env
+clap = { version = "4", features = ["derive", "env"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+dotenvy = "0.15"
+anyhow = "1"
+thiserror = "2"
+fs2 = "0.4"
+
+# async runtime + HTTP
+tokio = { version = "1", features = ["full"] }
+tokio-stream = { version = "0.1", features = ["sync"] }
+futures-util = "0.3"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "stream", "blocking"] }
+rig-core = { version = "0.46.0", default-features = false, features = ["reqwest", "rustls"] }
+rig-reqwest = { version = "0.46.0", default-features = false, features = ["rustls"] }
+
+# server
+axum = { version = "0.7", features = ["http2"] }
+tower = { version = "0.5", features = ["util", "limit", "load-shed", "timeout"] }
+tower-http = { version = "0.6", features = ["trace", "cors", "limit", "request-id", "util", "catch-panic"] }
+uuid = { version = "1", features = ["v4"] }
+metrics = "0.24"
+metrics-exporter-prometheus = { version = "0.16", default-features = false }
+
+# embedded dashboard SPA (built from ../ui into ../ui/dist, served at `/`)
+rust-embed = "8"
+mime_guess = "2"
+tracing-appender = "0.2.5"
+
+[dev-dependencies]
+criterion = "0.5"
+tempfile = "3"
+
+[[bench]]
+name = "dense"
+harness = false
+
+[features]
+default = []
+local-embeddings = ["ragrep-engine/local-embeddings"]
 
 [profile.release]
 opt-level = 3

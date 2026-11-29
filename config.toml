@@ -1,0 +1,64 @@
+[data]
+raw_dir = "data/raw"
+index_dir = "data/index"
+
+[ingest]
+batch_size = 32
+max_chunk_tokens = 512
+chunk_overlap_tokens = 64
+
+[embedding]
+# provider = "hash" is a keyless, deterministic, non-semantic embedder for
+# offline dev/test/CI (no network). Production uses voyage/openai/gemini.
+provider = "voyage"
+model_name = "voyage-4"
+# base_url repoints an HTTP provider at a self-hosted or proxied endpoint and
+# makes its API-key env var optional; `openai` + base_url covers any
+# OpenAI-compatible server (TEI, vLLM, Ollama, LM Studio). dim declares the
+# output width for models the provider's built-in table doesn't know.
+# base_url = "http://localhost:11434/v1"
+# dim = 768
+# concurrency overlaps document-embed requests during ingest (default 1 =
+# sequential). Raising it declares a paid tier: pacing starts at the throttle
+# floor instead of the conservative free-tier default, and still backs off on
+# 429s. Sized to your provider's rate limit; HTTP providers only.
+# concurrency = 8
+
+[reranker]
+# "none" disables reranking (hybrid = dense + BM25 + RRF only). Omitting this
+# table defaults to voyage and degrades every query without VOYAGE_API_KEY.
+provider = "none"
+model_name = "rerank-2.5"
+
+[retrieval]
+top_k_dense = 20
+top_k_bm25 = 20
+top_k_rerank = 20
+rrf_k = 60
+# Used only when dense_kind = "hnsw"; persisted in the generated graph.
+hnsw_ef_construction = 200
+hnsw_ef_search = 512
+# Optional: when set, broader HNSW candidate sets use ANN post-filtering rather
+# than exact-scoring every candidate. Leave unset for recall-first behavior.
+# hnsw_exact_candidate_limit = 4096
+
+[generation]
+model_name = "gemma3:4b"
+ollama_url = "http://localhost:11434"
+temperature = 0.3
+max_tokens = 1024
+
+[[index]]
+id = "help-articles"
+connector = "freshdesk"
+metadata_indexes = ["portal_id", "status", "folder_id"]
+
+[[index]]
+id = "help-offers"
+connector = "freshdesk"
+metadata_indexes = ["portal_id", "status", "folder_id"]
+
+[[index]]
+id = "help-videos"
+connector = "youtube"
+metadata_indexes = ["portal_id", "playlist_id"]

@@ -1,0 +1,40 @@
+[data]
+raw_dir = "data/raw"
+index_dir = "data/demo-index"
+
+[ingest]
+batch_size = 32
+max_chunk_tokens = 512
+chunk_overlap_tokens = 64
+
+[embedding]
+provider = "hash"
+model_name = "demo-hash"
+
+[reranker]
+provider = "none"
+model_name = "rerank-2.5"
+
+[retrieval]
+top_k_dense = 20
+top_k_bm25 = 20
+top_k_rerank = 20
+rrf_k = 60
+dense_kind = "flat"
+hnsw_ef_construction = 200
+hnsw_ef_search = 512
+
+[[index]]
+id = "help-articles"
+connector = "freshdesk"
+metadata_indexes = ["portal_id", "status", "folder_id"]
+
+[[index]]
+id = "help-offers"
+connector = "freshdesk"
+metadata_indexes = ["portal_id", "status", "folder_id"]
+
+[[index]]
+id = "help-videos"
+connector = "youtube"
+metadata_indexes = ["portal_id", "playlist_id"]

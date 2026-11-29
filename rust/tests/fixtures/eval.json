@@ -1,0 +1,25 @@
+[
+  {
+    "id": "profile-1",
+    "query": "how do I complete Profile verification",
+    "expected_chunk_ids": [
+      "freshdesk:default:profile-flow:0",
+      "freshdesk:default:profile-sign-in:0"
+    ]
+  },
+  {
+    "id": "upload-1",
+    "query": "maximum upload size",
+    "expected_chunk_ids": [
+      "freshdesk:default:upload-limits:0"
+    ]
+  },
+  {
+    "id": "twofa-1",
+    "query": "enable two factor authentication",
+    "expected_chunk_ids": [
+      "freshdesk:default:two-factor:0",
+      "freshdesk:default:security-overview:0"
+    ]
+  }
+]
