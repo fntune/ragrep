@@ -1,0 +1,63 @@
+[package]
+name = "ragrep-macos"
+version = "0.1.0"
+edition = "2024"
+publish = false
+autobins = false
+
+[[bin]]
+name = "Ragrep"
+path = "src/main.rs"
+
+[[bin]]
+name = "ragrep-host"
+path = "src/bin/ragrep-host.rs"
+
+[dependencies]
+anyhow = "1"
+base64 = "0.22"
+block2 = "0.6.2"
+core-foundation = "0.10"
+ctrlc = { version = "3", features = ["termination"] }
+libc = "0.2"
+markdown = "1"
+percent-encoding = "2"
+raw-window-handle = "0.6"
+objc2 = "0.6.4"
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "block2", "NSAccessibility", "NSAccessibilityConstants", "NSAccessibilityElement", "NSAccessibilityProtocols", "NSApplication", "NSRunningApplication", "NSResponder", "NSMenu", "NSMenuItem", "NSStatusBar", "NSStatusItem", "NSStatusBarButton", "NSButton", "NSControl", "NSView", "NSWorkspace", "NSUserActivity"] }
+objc2-core-spotlight = { version = "0.3.2", default-features = false, features = ["std", "block2", "objc2-uniform-type-identifiers", "CSSearchableIndex", "CSSearchableItem", "CSSearchableItemAttributeSet", "CSSearchableItemAttributeSet_General", "CSSearchableItemAttributeSet_Documents", "CSSearchableItemAttributeSet_Messaging"] }
+objc2-uniform-type-identifiers = { version = "0.3.2", default-features = false, features = ["std", "UTType", "UTCoreTypes"] }
+objc2-foundation = "0.3.2"
+objc2-service-management = { version = "0.3.2", default-features = false, features = ["std", "SMAppService", "objc2", "objc2-foundation"] }
+security-framework = "3.7"
+security-framework-sys = "2.17"
+sha2 = "0.10"
+tempfile = "3"
+uuid = { version = "1", features = ["v4"] }
+eventsource-stream = "0.2"
+futures-util = "0.3"
+gpui = { version = "=0.2.2", default-features = false, features = ["present-on-change", "runtime_shaders"] }
+gpui-component = "=0.5.1"
+gpui-component-assets = "=0.5.1"
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "stream"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "time", "sync", "net", "io-util"] }
+url = { version = "2", features = ["serde"] }
+
+[dev-dependencies]
+gpui = { version = "=0.2.2", default-features = false, features = ["test-support"] }
+
+[patch.crates-io]
+gpui = { path = "vendor/gpui" }
+
+[profile.dev]
+debug = 0
+
+[profile.release]
+strip = "debuginfo"
+
+[profile.profiling]
+inherits = "release"
+debug = 1
+strip = "none"

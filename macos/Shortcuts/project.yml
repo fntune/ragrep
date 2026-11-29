@@ -1,0 +1,28 @@
+name: RagrepShortcuts
+options:
+  deploymentTarget:
+    macOS: '26.0'
+targets:
+  RagrepShortcuts:
+    type: extensionkit-extension
+    platform: macOS
+    sources: [RagrepShortcuts.swift]
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: Ragrep
+        CFBundlePackageType: XPC!
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        EXAppExtensionAttributes:
+          EXExtensionPointIdentifier: com.apple.appintents-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.ragrep.app.shortcuts
+        MARKETING_VERSION: '0.1.0'
+        CURRENT_PROJECT_VERSION: '1'
+        SWIFT_VERSION: '5.0'
+        CODE_SIGN_ENTITLEMENTS: Shortcuts.entitlements
+        ENABLE_APP_SANDBOX: YES
+        ENABLE_HARDENED_RUNTIME: YES
+    scheme: {}
