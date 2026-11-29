@@ -1,0 +1,23 @@
+{
+  "$schema": "https://www.raycast.com/schemas/extension.json",
+  "name": "ragrep",
+  "title": "Ragrep",
+  "description": "Search and ask your personal knowledge sources through the Ragrep service",
+  "icon": "icon.png",
+  "author": "fntune",
+  "platforms": ["macOS"],
+  "categories": ["Productivity", "Developer Tools"],
+  "license": "MIT",
+  "commands": [
+    { "name": "search", "title": "Search Knowledge", "description": "Search selected sources, inspect citations, or ask a grounded question", "mode": "view" },
+    { "name": "sources", "title": "Knowledge Sources", "description": "View, pause, enable, or synchronize knowledge sources", "mode": "view" }
+  ],
+  "preferences": [
+    { "name": "connectionFile", "title": "Connection File", "description": "Optional path to the local service connection.json. The default is in Library/Application Support/Ragrep in your home directory.", "type": "textfield", "required": false },
+    { "name": "serviceUrl", "title": "Service URL", "description": "Optional explicit service address; set a bearer token with this override", "type": "textfield", "required": false },
+    { "name": "token", "title": "Service Token", "description": "Bearer token for an explicit service URL; leave blank for local discovery", "type": "password", "required": false }
+  ],
+  "dependencies": { "@ragrep/client": "file:../../sdk/typescript", "@raycast/api": "^1.100.0", "react": "^19.0.0" },
+  "devDependencies": { "@types/node": "^22.10.0", "@types/react": "^19.0.0", "typescript": "^5.7.3" },
+  "scripts": { "build": "ray build", "dev": "ray develop", "typecheck": "tsc --noEmit" }
+}
