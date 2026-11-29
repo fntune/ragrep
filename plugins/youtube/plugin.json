@@ -1,0 +1,55 @@
+{
+  "id": "youtube",
+  "name": "YouTube",
+  "version": "1.0.0",
+  "protocolVersion": 1,
+  "kind": "ragrep-source",
+  "runtime": "node",
+  "entrypoint": "main.mjs",
+  "args": [],
+  "capabilities": [
+    "sync",
+    "full-reconciliation"
+  ],
+  "credentialNames": [
+    "accessToken"
+  ],
+  "configSchema": {
+    "type": "object",
+    "properties": {
+      "likes": {
+        "type": "boolean",
+        "default": true
+      },
+      "playlists": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "importFiles": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "transcripts": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "string"
+        }
+      },
+      "pageSize": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 50,
+        "default": 10
+      },
+      "apiBase": {
+        "type": "string"
+      }
+    },
+    "required": [],
+    "additionalProperties": false
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "id": "local-folders",
+  "name": "Local folders",
+  "version": "1.0.0",
+  "protocolVersion": 1,
+  "kind": "ragrep-source",
+  "runtime": "node",
+  "entrypoint": "main.mjs",
+  "args": [],
+  "capabilities": [
+    "sync",
+    "full-reconciliation"
+  ],
+  "credentialNames": [],
+  "configSchema": {
+    "type": "object",
+    "properties": {
+      "paths": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "mode": {
+        "type": "string",
+        "enum": [
+          "memory",
+          "code"
+        ],
+        "default": "memory"
+      },
+      "extensions": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "pageSize": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 50,
+        "default": 10
+      },
+      "maxFileBytes": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 8388608,
+        "default": 2097152
+      }
+    },
+    "required": [
+      "paths"
+    ],
+    "additionalProperties": false
+  }
+}

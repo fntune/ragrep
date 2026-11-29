@@ -1,0 +1,51 @@
+{
+  "id": "claude-code",
+  "name": "Claude Code",
+  "version": "1.0.0",
+  "protocolVersion": 1,
+  "kind": "ragrep-source",
+  "runtime": "node",
+  "entrypoint": "main.mjs",
+  "args": [],
+  "capabilities": [
+    "sync"
+  ],
+  "credentialNames": [],
+  "configSchema": {
+    "type": "object",
+    "properties": {
+      "paths": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "projects": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "excludeSessions": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "pageSize": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 20,
+        "default": 5
+      },
+      "maxFileBytes": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 8388608,
+        "default": 8388608
+      }
+    },
+    "required": [],
+    "additionalProperties": false
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "id": "aietalks",
+  "name": "AIE Talks",
+  "version": "1.0.0",
+  "protocolVersion": 1,
+  "kind": "ragrep-source",
+  "runtime": "node",
+  "entrypoint": "main.mjs",
+  "args": [],
+  "capabilities": ["sync", "full-reconciliation"],
+  "configSchema": {
+    "type": "object",
+    "properties": {"pageSize": {"type": "integer", "minimum": 1, "maximum": 20, "default": 10}},
+    "additionalProperties": false
+  }
+}

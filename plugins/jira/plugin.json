@@ -1,0 +1,47 @@
+{
+  "id": "jira",
+  "name": "Jira",
+  "version": "1.0.0",
+  "protocolVersion": 1,
+  "kind": "ragrep-source",
+  "runtime": "node",
+  "entrypoint": "main.mjs",
+  "args": [],
+  "capabilities": [
+    "sync",
+    "full-reconciliation"
+  ],
+  "credentialNames": [
+    "accessToken",
+    "email"
+  ],
+  "configSchema": {
+    "type": "object",
+    "properties": {
+      "site": {
+        "type": "string"
+      },
+      "jql": {
+        "type": "string",
+        "minLength": 1
+      },
+      "pageSize": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 10,
+        "default": 5
+      },
+      "fullSyncIntervalHours": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 168,
+        "default": 24
+      }
+    },
+    "required": [
+      "site",
+      "jql"
+    ],
+    "additionalProperties": false
+  }
+}

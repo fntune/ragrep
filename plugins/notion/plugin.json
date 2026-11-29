@@ -1,0 +1,45 @@
+{
+  "id": "notion",
+  "name": "Notion",
+  "version": "1.0.0",
+  "protocolVersion": 1,
+  "kind": "ragrep-source",
+  "runtime": "node",
+  "entrypoint": "main.mjs",
+  "args": [],
+  "capabilities": [
+    "sync",
+    "full-reconciliation"
+  ],
+  "credentialNames": [
+    "accessToken"
+  ],
+  "configSchema": {
+    "type": "object",
+    "properties": {
+      "pages": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "dataSources": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "apiBase": {
+        "type": "string"
+      },
+      "pageSize": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 100,
+        "default": 100
+      }
+    },
+    "required": [],
+    "additionalProperties": false
+  }
+}
