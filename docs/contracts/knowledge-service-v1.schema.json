@@ -1,0 +1,1143 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ragrep:knowledge-service:v1",
+  "title": "Ragrep Knowledge Service v1",
+  "description": "CamelCase public contract. Clients preserve unknown optional response fields. Request sourceIds omitted/null means all enabled sources; [] means none.",
+  "$defs": {
+    "RecordRef": {
+      "type": "object",
+      "properties": {
+        "sourceId": {
+          "type": "string"
+        },
+        "externalId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "sourceId",
+        "externalId"
+      ],
+      "additionalProperties": true
+    },
+    "SourcePolicy": {
+      "type": "object",
+      "properties": {
+        "cloudContext": {
+          "type": "boolean"
+        },
+        "spotlight": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "cloudContext",
+        "spotlight"
+      ],
+      "additionalProperties": true
+    },
+    "SearchRequest": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string"
+        },
+        "sourceIds": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "experience": {
+          "enum": [
+            "standard",
+            "enhanced",
+            "liveEnhanced"
+          ]
+        },
+        "mode": {
+          "enum": [
+            "hybrid",
+            "semantic",
+            "grep",
+            "lexical"
+          ]
+        },
+        "pageSize": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "after": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "before": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "additionalProperties": true
+    },
+    "AskRequest": {
+      "type": "object",
+      "properties": {
+        "question": {
+          "type": "string"
+        },
+        "sourceIds": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "after": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "before": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "conversationId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "target": {
+          "enum": [
+            "auto",
+            "local",
+            "provider"
+          ]
+        }
+      },
+      "required": [
+        "question"
+      ],
+      "additionalProperties": true
+    },
+    "Warning": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "additionalProperties": true
+    },
+    "SearchHit": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "record": {
+          "$ref": "#/$defs/RecordRef"
+        },
+        "title": {
+          "type": "string"
+        },
+        "snippet": {
+          "type": "string"
+        },
+        "sourceUrl": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "metadata": {
+          "type": "object"
+        },
+        "citationId": {
+          "type": "string"
+        },
+        "latencyMs": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Elapsed milliseconds from search start until the first completed engine leg returned this item. Optional for older services; retained on snapshot pages."
+        }
+      },
+      "required": [
+        "id",
+        "record",
+        "title",
+        "snippet",
+        "sourceUrl",
+        "metadata",
+        "citationId"
+      ],
+      "additionalProperties": true
+    },
+    "ResultPage": {
+      "type": "object",
+      "properties": {
+        "operationId": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "query": {
+          "type": "string"
+        },
+        "latencyMs": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Full service search duration in milliseconds. Optional for older services; retained on snapshot pages."
+        },
+        "results": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SearchHit"
+          }
+        },
+        "nextCursor": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Warning"
+          }
+        },
+        "queries": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "operationId",
+        "sessionId",
+        "query",
+        "results",
+        "nextCursor",
+        "warnings",
+        "queries"
+      ],
+      "additionalProperties": true
+    },
+    "Evidence": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "record": {
+          "$ref": "#/$defs/RecordRef"
+        },
+        "title": {
+          "type": "string"
+        },
+        "excerpt": {
+          "type": "string"
+        },
+        "contentRevision": {
+          "type": "string"
+        },
+        "passageHash": {
+          "type": "string"
+        },
+        "sourceUrl": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "metadata": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "id",
+        "record",
+        "title",
+        "excerpt",
+        "contentRevision",
+        "passageHash",
+        "sourceUrl",
+        "metadata"
+      ],
+      "additionalProperties": true
+    },
+    "OperationEvent": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "operationId": {
+              "type": "string"
+            },
+            "sequence": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "type": {
+              "const": "started"
+            },
+            "data": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "operationId",
+            "sequence",
+            "type",
+            "data"
+          ],
+          "additionalProperties": true
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operationId": {
+              "type": "string"
+            },
+            "sequence": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "type": {
+              "const": "progress"
+            },
+            "data": {
+              "type": "object",
+              "properties": {
+                "stage": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "stage"
+              ],
+              "additionalProperties": true
+            }
+          },
+          "required": [
+            "operationId",
+            "sequence",
+            "type",
+            "data"
+          ],
+          "additionalProperties": true
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operationId": {
+              "type": "string"
+            },
+            "sequence": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "type": {
+              "const": "results"
+            },
+            "data": {
+              "$ref": "#/$defs/ResultPage"
+            }
+          },
+          "required": [
+            "operationId",
+            "sequence",
+            "type",
+            "data"
+          ],
+          "additionalProperties": true
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operationId": {
+              "type": "string"
+            },
+            "sequence": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "type": {
+              "const": "citation"
+            },
+            "data": {
+              "$ref": "#/$defs/Evidence"
+            }
+          },
+          "required": [
+            "operationId",
+            "sequence",
+            "type",
+            "data"
+          ],
+          "additionalProperties": true
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operationId": {
+              "type": "string"
+            },
+            "sequence": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "type": {
+              "const": "answerDelta"
+            },
+            "data": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "text"
+              ],
+              "additionalProperties": true
+            }
+          },
+          "required": [
+            "operationId",
+            "sequence",
+            "type",
+            "data"
+          ],
+          "additionalProperties": true
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operationId": {
+              "type": "string"
+            },
+            "sequence": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "type": {
+              "const": "warning"
+            },
+            "data": {
+              "$ref": "#/$defs/Warning"
+            }
+          },
+          "required": [
+            "operationId",
+            "sequence",
+            "type",
+            "data"
+          ],
+          "additionalProperties": true
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operationId": {
+              "type": "string"
+            },
+            "sequence": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "type": {
+              "const": "completed"
+            },
+            "data": {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "enum": [
+                    "complete",
+                    "cancelled",
+                    "failed"
+                  ]
+                },
+                "conversationId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "status"
+              ],
+              "additionalProperties": true
+            }
+          },
+          "required": [
+            "operationId",
+            "sequence",
+            "type",
+            "data"
+          ],
+          "additionalProperties": true
+        }
+      ]
+    },
+    "SourceConfiguration": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "pluginId": {
+          "type": "string"
+        },
+        "profile": {
+          "enum": [
+            "local",
+            "cloud"
+          ]
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "config": {
+          "type": "object"
+        },
+        "credentialRef": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "syncIntervalMs": {
+          "type": "integer",
+          "minimum": 1000
+        },
+        "policy": {
+          "$ref": "#/$defs/SourcePolicy"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "pluginId"
+      ],
+      "additionalProperties": true
+    },
+    "Source": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "pluginId": {
+          "type": "string"
+        },
+        "profile": {
+          "enum": [
+            "local",
+            "cloud"
+          ]
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "config": {
+          "type": "object"
+        },
+        "credentialRef": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "syncIntervalMs": {
+          "type": "integer",
+          "minimum": 1000
+        },
+        "policy": {
+          "$ref": "#/$defs/SourcePolicy"
+        },
+        "state": {
+          "type": "string"
+        },
+        "records": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "error": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "progress": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SourceProgress"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "pluginId",
+        "profile",
+        "enabled",
+        "config",
+        "credentialRef",
+        "syncIntervalMs",
+        "policy",
+        "state",
+        "records",
+        "error"
+      ],
+      "additionalProperties": true
+    },
+    "Plugin": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "configSchema": {
+          "type": "object"
+        },
+        "supported": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "configSchema",
+        "supported"
+      ],
+      "additionalProperties": true
+    },
+    "SourceList": {
+      "type": "object",
+      "properties": {
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Source"
+          }
+        },
+        "plugins": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Plugin"
+          }
+        }
+      },
+      "required": [
+        "sources",
+        "plugins"
+      ],
+      "additionalProperties": true
+    },
+    "Document": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "content": {
+          "type": "string"
+        },
+        "metadata": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "id",
+        "content"
+      ],
+      "additionalProperties": true
+    },
+    "RecordBatch": {
+      "type": "object",
+      "properties": {
+        "sourceId": {
+          "type": "string"
+        },
+        "upsert": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Document"
+          }
+        },
+        "delete": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "sourceId",
+        "idempotencyKey"
+      ],
+      "additionalProperties": true
+    },
+    "WriteReceipt": {
+      "type": "object",
+      "properties": {
+        "sourceId": {
+          "type": "string"
+        },
+        "pending": {
+          "type": "boolean"
+        },
+        "publishSequence": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "readinessUrl": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "sourceId",
+        "pending",
+        "publishSequence",
+        "readinessUrl"
+      ],
+      "additionalProperties": true
+    },
+    "PublishedRecord": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "searchableText": {
+          "type": "string"
+        },
+        "metadata": {
+          "type": "object"
+        },
+        "contentHash": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "searchableText",
+        "metadata",
+        "contentHash"
+      ],
+      "additionalProperties": true
+    },
+    "PublishedPage": {
+      "type": "object",
+      "properties": {
+        "generationId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "records": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PublishedRecord"
+          }
+        },
+        "nextCursor": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "generationId",
+        "records",
+        "nextCursor"
+      ],
+      "additionalProperties": true
+    },
+    "Feedback": {
+      "type": "object",
+      "properties": {
+        "citationId": {
+          "type": "string"
+        },
+        "query": {
+          "type": "string"
+        },
+        "verdict": {
+          "enum": [
+            "relevant",
+            "irrelevant",
+            "helpful",
+            "unhelpful"
+          ]
+        }
+      },
+      "required": [
+        "citationId",
+        "query",
+        "verdict"
+      ],
+      "additionalProperties": true
+    },
+    "EmbeddingSettings": {
+      "type": "object",
+      "properties": {
+        "provider": {
+          "type": "string"
+        },
+        "modelName": {
+          "type": "string"
+        },
+        "baseUrl": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "dim": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "credentialRef": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "provider",
+        "modelName"
+      ],
+      "additionalProperties": true
+    },
+    "ModelConnection": {
+      "type": "object",
+      "properties": {
+        "provider": {
+          "enum": ["openai", "anthropic"],
+          "default": "openai"
+        },
+        "baseUrl": {
+          "type": "string"
+        },
+        "model": {
+          "type": "string"
+        },
+        "credentialRef": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "baseUrl",
+        "model"
+      ],
+      "additionalProperties": true
+    },
+    "LiveSearchSettings": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "target": {
+          "enum": [
+            "local",
+            "provider"
+          ]
+        },
+        "debounceMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "minChars": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "enabled",
+        "target",
+        "debounceMs",
+        "minChars"
+      ],
+      "additionalProperties": true
+    },
+    "Settings": {
+      "type": "object",
+      "properties": {
+        "localEmbedding": {
+          "$ref": "#/$defs/EmbeddingSettings"
+        },
+        "cloudEmbedding": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EmbeddingSettings"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "localModel": {
+          "$ref": "#/$defs/ModelConnection"
+        },
+        "providerModel": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ModelConnection"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "learning": {
+          "type": "boolean"
+        },
+        "liveSearch": {
+          "$ref": "#/$defs/LiveSearchSettings"
+        }
+      },
+      "required": [
+        "localEmbedding",
+        "cloudEmbedding",
+        "localModel",
+        "providerModel",
+        "learning",
+        "liveSearch"
+      ],
+      "additionalProperties": true
+    },
+    "SettingsDocument": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Settings"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "revision"
+          ]
+        }
+      ]
+    },
+    "SettingsUpdate": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Settings"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "expectedRevision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      ]
+    },
+    "ServiceError": {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            },
+            "retryAfterMs": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            }
+          },
+          "required": [
+            "code",
+            "message"
+          ],
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": true
+    },
+    "Readiness": {
+      "type": "object",
+      "properties": {
+        "sourceId": {
+          "type": "string"
+        },
+        "pending": {
+          "type": "boolean"
+        },
+        "status": {
+          "enum": [
+            "ready",
+            "pending"
+          ]
+        },
+        "profiles": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      },
+      "required": [
+        "sourceId",
+        "pending",
+        "status",
+        "profiles"
+      ],
+      "additionalProperties": true
+    },
+    "Capabilities": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "search": {
+          "type": "boolean"
+        },
+        "ask": {
+          "type": "boolean"
+        },
+        "localEmbeddings": {
+          "type": "boolean"
+        },
+        "platform": {}
+      },
+      "required": [
+        "version",
+        "search",
+        "ask",
+        "localEmbeddings",
+        "platform"
+      ],
+      "additionalProperties": true
+    },
+    "SourceProgress": {
+      "type": "object",
+      "properties": {
+        "stage": {
+          "type": "string"
+        },
+        "completed": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "total": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "unit": {
+          "type": "string"
+        },
+        "cached": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "stage",
+        "completed",
+        "total",
+        "unit",
+        "cached",
+        "updatedAt"
+      ],
+      "additionalProperties": true
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "@ragrep/client",
+  "version": "0.1.0",
+  "description": "Typed client for the portable ragrep knowledge service",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } },
+  "files": ["dist"],
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "prepare": "npm run build"
+  },
+  "devDependencies": { "ajv": "^8.17.1", "typescript": "^5.7.3" }
+}
