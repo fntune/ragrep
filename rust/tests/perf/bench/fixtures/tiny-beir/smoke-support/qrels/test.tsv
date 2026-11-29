@@ -1,0 +1,5 @@
+query-id	corpus-id	score
+q-refund	doc-refunds	1
+q-profile	doc-profile	1
+q-fees	doc-fees	1
+q-security	doc-security	1

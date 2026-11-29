@@ -1,0 +1,26 @@
+# Competitor-adapter dependencies for the perf harness (see bench/README.md).
+# Build the environment with `make perf-venv` (uv-managed Python 3.12), then
+# run harnesses with PYTHON=rust/tests/perf/.venv/bin/python.
+# Exact resolved versions live in requirements.lock.
+
+# product lane
+chromadb
+pymilvus[milvus_lite]
+qdrant-client
+weaviate-client
+
+# ann lower-bound lane
+faiss-cpu
+hnswlib
+numpy
+usearch
+turbovec
+
+# optional product extras, excluded from the default matrix
+# lancedb
+# pgvector
+# psycopg[binary]
+
+# optional framework lane, excluded from the default matrix
+# haystack-ai
+# llama-index-core
