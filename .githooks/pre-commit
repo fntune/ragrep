@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if git diff --cached --name-only --diff-filter=ACM \
+    | grep -qE '\.rs$|(^|/)Cargo\.(toml|lock)$'; then
+  if ! cargo fmt --manifest-path rust/Cargo.toml --check; then
+    {
+      echo
+      echo "rustfmt found unformatted code."
+      echo "  Fix it with:  cargo fmt --manifest-path rust/Cargo.toml"
+      echo "  then re-stage and commit. To bypass once: git commit --no-verify"
+    } >&2
+    exit 1
+  fi
+fi

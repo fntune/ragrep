@@ -1,0 +1,23 @@
+name: Feature request
+description: Propose a capability or a change in behavior.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: use-case
+    attributes:
+      label: What you are trying to do
+      description: The task or workflow, not the solution. What do you search, how much of it, and from where?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you would like ragrep to do
+      description: Concrete CLI flags, config keys or HTTP requests help a lot.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What you use today
+      description: Workarounds or other tools you have tried.

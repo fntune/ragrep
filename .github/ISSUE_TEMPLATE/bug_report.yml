@@ -1,0 +1,44 @@
+name: Bug report
+description: Something in ragrep behaves differently from the docs or crashes.
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: ragrep version
+      description: Output of `ragrep --version`, or the commit you built from.
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Platform
+      description: OS and architecture, and whether you used a release binary or built from source.
+      placeholder: Ubuntu 24.04 x86_64, release binary
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: The command or HTTP request you ran, and the full output or error.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: config
+    attributes:
+      label: Relevant config
+      description: The `[embedding]`, `[retrieval]` and `[[index]]` parts of config.toml. Remove API keys and tokens.
+      render: toml
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: The smallest set of records and commands that shows the problem, if you have one.

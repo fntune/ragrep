@@ -1,0 +1,120 @@
+name: Quality And Performance Gates
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_provider_quality:
+        description: Run provider-backed Voyage quality gate
+        required: true
+        type: boolean
+        default: false
+      datasets:
+        description: BENCH_DATASETS for provider gate
+        required: true
+        type: string
+        default: scifact
+      doc_limit:
+        description: BENCH_DOC_LIMIT for provider gate
+        required: true
+        type: string
+        default: "1000"
+      query_limit:
+        description: BENCH_QUERY_LIMIT for provider gate
+        required: true
+        type: string
+        default: "20"
+      dense_kinds:
+        description: BENCH_DENSE_KINDS for provider gate
+        required: true
+        type: string
+        default: flat,hnsw
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: -D warnings
+
+jobs:
+  quality-smoke:
+    name: quality gate smoke
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.99.0
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run deterministic quality gate
+        run: make quality-gate-smoke PYTHON=python
+      - name: Upload quality gate smoke report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: quality-gate-smoke
+          path: rust/tests/perf/bench/out/quality-gate-smoke
+          if-no-files-found: warn
+
+  performance-smoke:
+    name: performance gate smoke
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.99.0
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install k6
+        run: |
+          curl -fsSL -o /tmp/k6.tar.gz https://github.com/grafana/k6/releases/download/v0.52.0/k6-v0.52.0-linux-amd64.tar.gz
+          tar -xzf /tmp/k6.tar.gz -C /tmp
+          sudo install /tmp/k6-v0.52.0-linux-amd64/k6 /usr/local/bin/k6
+          k6 version
+      - name: Run deterministic performance gate
+        run: make performance-gate-smoke PYTHON=python PORT=18080
+      - name: Upload performance gate smoke report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: performance-gate-smoke
+          path: rust/tests/perf/load/out/performance-gate-smoke
+          if-no-files-found: warn
+
+  voyage-quality:
+    name: provider-backed voyage quality gate
+    if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.run_provider_quality == 'true' }}
+    runs-on: ubuntu-latest
+    env:
+      VOYAGE_API_KEY: ${{ secrets.VOYAGE_API_KEY }}
+      RAGREP_EMBED_QUERY_TIMEOUT_MS: "30000"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.99.0
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check provider secret
+        run: test -n "$VOYAGE_API_KEY"
+      - name: Run provider-backed quality gate
+        run: |
+          make quality-gate \
+            PYTHON=python \
+            BENCH_DATASETS="${{ github.event.inputs.datasets }}" \
+            BENCH_DENSE_KINDS="${{ github.event.inputs.dense_kinds }}" \
+            BENCH_DOC_LIMIT="${{ github.event.inputs.doc_limit }}" \
+            BENCH_QUERY_LIMIT="${{ github.event.inputs.query_limit }}" \
+            QUALITY_OUT_DIR="rust/tests/perf/bench/out/quality-gate-voyage"
+      - name: Upload provider quality gate report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: quality-gate-voyage
+          path: rust/tests/perf/bench/out/quality-gate-voyage
+          if-no-files-found: warn
