@@ -1,0 +1,228 @@
+:root {
+  --accent-900: #134e4a;
+  --accent-700: #0f766e;
+  --accent-600: #0d9488;
+  --accent-500: #14b8a6;
+  --accent-400: #2dd4bf;
+  --accent-300: #5eead4;
+  --accent-100: #ccfbf1;
+  --accent-50: #f0fdfa;
+
+  --green-900: #14532d;
+  --green-700: #15803d;
+  --green-500: #22c55e;
+  --green-400: #4ade80;
+  --green-100: #dcfce7;
+
+  --red-900: #7f1d1d;
+  --red-700: #b91c1c;
+  --red-500: #ef4444;
+  --red-400: #f87171;
+  --red-100: #fee2e2;
+
+  --bg-0: #0f1014;
+  --bg-1: #18191e;
+  --bg-2: #191a1f;
+  --bg-3: #22232a;
+  --bg-4: #2a2c34;
+  --bg-5: #34363f;
+
+  --line-1: #25262c;
+  --line-2: #34363f;
+  --line-3: #4a4c56;
+
+  --fg-1: #ffffff;
+  --fg-2: #e1e1e2;
+  --fg-3: #bababa;
+  --fg-4: #8a8b92;
+  --fg-5: #5c5d65;
+
+  --color-bg: var(--bg-1);
+  --color-surface: var(--bg-2);
+  --color-surface-alt: var(--bg-3);
+  --color-border: var(--line-1);
+  --color-text: var(--fg-2);
+  --color-text-strong: var(--fg-1);
+  --color-text-muted: var(--fg-3);
+
+  --color-primary: var(--accent-500);
+  --color-primary-hover: var(--accent-400);
+  --color-primary-press: var(--accent-600);
+  --color-on-primary: #ffffff;
+
+  --color-link: var(--accent-500);
+  --color-focus: var(--accent-500);
+
+  --font-sans: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", "Open Sans", Arial, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+
+  --radius-xs: 2px;
+  --radius-sm: 3px;
+  --radius-md: 4px;
+  --radius-lg: 6px;
+  --radius-pill: 999px;
+
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-2: 0 4px 12px rgba(0, 0, 0, 0.45);
+  --shadow-3: 0 12px 40px rgba(0, 0, 0, 0.55);
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-fast: 120ms;
+  --dur-base: 180ms;
+  --dur-slow: 280ms;
+}
+
+/* Light remap — the dashboard leans on bg-0..5 / fg-1..5 / line-1..3 directly,
+   so map all of them, not only the semantic tokens. */
+[data-theme="light"] {
+  --bg-0: #eef0f4;
+  --bg-1: #f4f5f7;
+  --bg-2: #ffffff;
+  --bg-3: #eceef2;
+  --bg-4: #e0e4ea;
+  --bg-5: #d2d7df;
+  --line-1: #e5e7ec;
+  --line-2: #d2d7df;
+  --line-3: #b6bdc8;
+  --fg-1: #16181d;
+  --fg-2: #2c2f37;
+  --fg-3: #565b65;
+  --fg-4: #868c97;
+  --fg-5: #a4aab4;
+  --color-bg: var(--bg-1);
+  --color-surface: var(--bg-2);
+  --color-surface-alt: var(--bg-3);
+  --color-border: var(--line-1);
+  --color-text: var(--fg-2);
+  --color-text-strong: var(--fg-1);
+  --color-text-muted: var(--fg-3);
+}
+
+/* ============== ELEMENT DEFAULTS ============== */
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+#root {
+  height: 100%;
+}
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  color: var(--fg-1);
+}
+p {
+  margin: 0;
+}
+a {
+  color: var(--color-link);
+  text-decoration: none;
+}
+a:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+::selection {
+  background: var(--accent-500);
+  color: #fff;
+}
+.num,
+.price,
+.tabular {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+input::placeholder {
+  color: var(--fg-5);
+}
+button {
+  font-family: var(--font-sans);
+}
+select option {
+  background: var(--bg-2);
+  color: var(--fg-2);
+}
+.rg-nav:not(.rg-nav-active):hover {
+  background: var(--bg-2) !important;
+  color: var(--fg-2) !important;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--bg-4);
+  border-radius: 6px;
+  border: 2px solid var(--color-bg);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--bg-5);
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+@keyframes rgPulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.5;
+  }
+  70% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes rgBlink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+@keyframes rgRowIn {
+  from {
+    background: rgba(20, 184, 166, 0.16);
+  }
+  to {
+    background: transparent;
+  }
+}
+@keyframes rgSlideIn {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+@media (max-width: 1040px) {
+  .rg-2col,
+  .rg-3col {
+    grid-template-columns: 1fr !important;
+  }
+}
