@@ -1,12 +1,13 @@
 # ragrep
 
-Search documents, tickets, and notes from one Rust binary with an on-disk index. Hybrid search combines dense vector results and BM25 keyword results in one ranked list.
+Hybrid search over your documents, tickets and notes. One Rust binary builds an on-disk index and returns one ranked list. Dense vectors find other wordings, and BM25 finds exact codes and names. The same engine is available as a Rust library and as a macOS app.
 
-[Install](#install) · [Quick start](#quick-start) · [Claude Code](#use-it-from-claude-code) · [Benchmarks](docs/BENCHMARKS.md) · [Reference](docs/REFERENCE.md) · [Operations](docs/OPERATIONS.md)
+[Install](#install) · [Quick start](#quick-start) · [Claude Code](#use-it-from-claude-code) · [Ways to use it](#ways-to-use-it) · [Benchmarks](docs/BENCHMARKS.md) · [Reference](docs/REFERENCE.md) · [Operations](docs/OPERATIONS.md)
 
 [![CI](https://github.com/fntune/ragrep/actions/workflows/ci.yml/badge.svg)](https://github.com/fntune/ragrep/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/fntune/ragrep)](https://github.com/fntune/ragrep/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Rust 1.97.1+](https://img.shields.io/badge/rust-1.97.1%2B-orange.svg)](rust-toolchain.toml)
 
 ![grep finds nothing for "I can't log in"; ragrep's hybrid search returns the sign-in page, and the exact code RL-1007 still ranks first](docs/assets/hero.svg)
 
@@ -28,7 +29,7 @@ cargo install --path rust --locked
 The checkout pins Rust 1.99.0 in `rust-toolchain.toml`; Rustup selects it
 automatically. The minimum compiler version is 1.97.1, required by Rig.
 
-Run `ragrep --version` to verify the install. See the [releases page](https://github.com/fntune/ragrep/releases) for binary archives.
+Run `ragrep --version` to verify the install. Linux x86_64 binaries are on the [releases page](https://github.com/fntune/ragrep/releases).
 
 ## Quick start
 
@@ -77,6 +78,60 @@ To search project knowledge, run `ragrep "<question>" --json -n 8` and cite resu
 ```
 
 The knowledge service also supports [MCP clients](docs/KNOWLEDGE-CLIENTS.md).
+
+## Ways to use it
+
+### CLI and HTTP server
+
+The quick start above is the whole workflow: `ragrep ingest` builds the index,
+`ragrep "<query>"` searches it, and `ragrep serve` puts the same search behind a
+JSON API with auth, metrics and readiness probes. See the
+[reference](docs/REFERENCE.md) for flags, named indexes, connectors and the HTTP API.
+
+### Rust library
+
+`ragrep-engine`, in `rust/engine`, runs the same index and search in your own
+process. It has no HTTP server or CLI dependencies and builds for iOS. You
+supply documents through the `Source` trait:
+
+```rust
+let embedder = embed::make_configured(&cfg.embedding)?;
+let engine = Engine::open(cfg, Some(embedder))?;
+engine.publish("notes", &notes, None, &|_| {})?; // `notes` implements `Source`
+
+let query: Query = serde_json::from_value(serde_json::json!({ "q": "RL-1007", "mode": "hybrid", "n": 2 }))?;
+for hit in engine.search(&query, None)?.hits {
+    println!("{} {}", hit.rank, hit.result.title);
+}
+```
+
+Run the complete example with
+`cargo run --manifest-path rust/Cargo.toml -p ragrep-engine --example library`.
+The [engine contract](docs/ENGINE.md) describes publishing, locks and upgrades.
+
+### Personal knowledge service and macOS app
+
+`ragrep service` adds the parts that a personal search tool needs: source
+plugins (local folders, GitHub, Notion, Jira, Chrome bookmarks, YouTube and
+more), a permission setting for each source, Ask with cited passages, and
+relevance feedback. The macOS app is a native GPUI client of that service. It
+keeps API keys in Keychain and adds Spotlight results and Shortcuts actions.
+
+```bash
+cargo build --manifest-path rust/Cargo.toml --release --features local-embeddings --bin ragrep
+./rust/target/release/ragrep service --ready-json
+# In another terminal:
+./rust/target/release/ragrep search "onboarding decisions" --experience enhanced
+./rust/target/release/ragrep ask "What changed, and why?"
+```
+
+![The Ragrep macOS app: a search for "sign-in link" lists the handbook pages, and the evidence panel shows the selected passage](docs/assets/macos-search.png)
+
+To build the app, see [macOS setup](macos/README.md). Other clients:
+[TypeScript and Python SDKs, CLI and MCP](docs/KNOWLEDGE-CLIENTS.md), the
+[versioned HTTP contract](docs/KNOWLEDGE-SERVICE.md), and a
+[Raycast extension](integrations/raycast/README.md). To check a local setup, see
+the [verification guide](docs/KNOWLEDGE-VERIFICATION.md).
 
 ## Why not grep, or a vector database?
 
@@ -157,35 +212,13 @@ The index, the embedding cache and the raw records live in directories you choos
 
 Watch the reranker: if `config.toml` has no `[reranker]` table, it defaults to Voyage, and each hybrid query and its top passages go to Voyage whenever `VOYAGE_API_KEY` is set. With the offline `hash` embedder or a local OpenAI-compatible server (Ollama, vLLM, TEI, LM Studio), plus `[reranker] provider = "none"`, nothing leaves the machine. The quick start config already sets both.
 
-## Personal knowledge service and macOS app
-
-The portable Rust service adds Search/Ask, source permissions, grounded citations,
-query expansion, and personal feedback. The GPUI desktop app and Rust background
-host integrate with Keychain and Spotlight. A separate App Intents extension
-supplies the macOS Shortcuts actions.
-
-```bash
-cargo build --manifest-path rust/Cargo.toml --release --features local-embeddings --bin ragrep
-./rust/target/release/ragrep service --ready-json
-# In another terminal:
-./rust/target/release/ragrep search "onboarding decisions" --experience enhanced
-./rust/target/release/ragrep ask "What changed, and why?"
-```
-
-Use [macOS setup](macos/README.md) to build and run the desktop app. Developer clients
-include [TypeScript and Python SDKs, CLI and MCP](docs/KNOWLEDGE-CLIENTS.md), a
-[versioned HTTP contract](docs/KNOWLEDGE-SERVICE.md), and a
-[Raycast extension](integrations/raycast/README.md). Source setup and import fallbacks
-are documented in [the plugin guide](plugins/README.md). Model downloads and source
-account credentials are configured explicitly in Settings. See the
-[verification guide](docs/KNOWLEDGE-VERIFICATION.md) for local checks and setup limits.
-
 ## Docs
 
 - [Reference](docs/REFERENCE.md): search flags, named indexes and connectors, HTTP API, providers, index upgrades.
 - [Engine](docs/ENGINE.md): the `ragrep-engine` library contract for embedding the engine in another application.
 - [Operations](docs/OPERATIONS.md): auth, readiness, metrics, on-disk layout, container image.
 - [Benchmarks](docs/BENCHMARKS.md), [Source plugins](docs/SOURCE-PLUGINS.md), [Roadmap](docs/ROADMAP.md), [Decisions](docs/DECISIONS.md).
+- [Changelog](CHANGELOG.md), [Contributing](CONTRIBUTING.md), [Security](SECURITY.md), [Code of conduct](CODE_OF_CONDUCT.md).
 
 ## Development
 
