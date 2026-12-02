@@ -6,7 +6,7 @@ terminal output as a static SVG. Run these commands from the repository root:
 
     mkdir -p data/quickstart/raw/handbook
     cp examples/quickstart/handbook.jsonl data/quickstart/raw/handbook/records.jsonl
-    ragrep ingest --config examples/quickstart/config.toml
+    RAGREP_NO_DOTENV=1 RAGREP_INDEX_DIR= ragrep ingest --config examples/quickstart/config.toml
     python3 scripts/demo/render_hero.py --out docs/assets/hero.svg
 
 Use the same ragrep binary for ingest and render. If it is outside PATH, use
@@ -16,6 +16,7 @@ The script replaces the output only after it checks the expected results.
 
 import argparse
 import html
+import os
 import re
 import shlex
 import shutil
@@ -42,12 +43,12 @@ COMMANDS = (
 ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
 
 
-def run(binary: str, cmd: str) -> list[str]:
+def run(binary: str, cmd: str, env: dict[str, str]) -> list[str]:
     """Run a quick-start query and return the lines to render."""
     argv = shlex.split(cmd)
     argv[0] = binary
     argv += ["--config", str(CONFIG)]
-    out = subprocess.run(argv, cwd=ROOT, capture_output=True, text=True, check=True).stdout
+    out = subprocess.run(argv, cwd=ROOT, env=env, capture_output=True, text=True, check=True).stdout
     lines = []
     for line in ANSI.sub("", out).splitlines():
         s = line.rstrip()
@@ -114,10 +115,14 @@ def main() -> None:
     if binary is None:
         ap.error(f"ragrep executable not found: {args.binary}")
     executable = str(Path(binary).resolve())
+    env = os.environ.copy()
+    env.pop("RAGREP_SERVER", None)
+    env.pop("RAGREP_INDEX_DIR", None)
+    env["RAGREP_NO_DOTENV"] = "1"
     blocks = []
     for cmd, note, expected_first_line in COMMANDS:
         try:
-            output = run(executable, cmd)
+            output = run(executable, cmd, env)
         except subprocess.CalledProcessError as exc:
             ap.error(f"{cmd} exited with status {exc.returncode}\n{exc.stderr.strip()}")
         if not output or output[0].strip() != expected_first_line:
