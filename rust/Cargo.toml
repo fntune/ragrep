@@ -12,6 +12,7 @@ documentation = "https://github.com/fntune/ragrep/blob/main/docs/REFERENCE.md"
 keywords = ["search", "retrieval", "bm25", "hnsw", "embeddings"]
 categories = ["text-processing", "command-line-utilities"]
 readme = "../README.md"
+exclude = ["tests/perf/**"]
 
 [workspace]
 members = [".", "engine"]

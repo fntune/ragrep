@@ -1,4 +1,6 @@
 """Portable knowledge API. Use `async with KnowledgeClient(...) as client`."""
+__version__ = "0.1.0"
+
 from .client import KnowledgeClient, ServiceError
 from .types import (
     AskRequest, Document, EmbeddingSettings, Evidence, Feedback,

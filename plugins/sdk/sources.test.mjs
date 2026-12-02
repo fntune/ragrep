@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, writeFile, rm, symlink } from "node:fs/promises";
+import { mkdtemp, mkdir, readdir, readFile, stat, writeFile, rm, symlink } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { execFile, spawn } from "node:child_process";
@@ -453,4 +453,72 @@ test("daily reconciliation returns to full enumeration after incremental polling
   initial.checkpoint.state.lastFullAt = Date.now() - 25 * 60 * 60 * 1000;
   const next = await source.sync(initial.checkpoint, config, undefined, credentials);
   assert.deepEqual(next.discoveredIds, []);
+});
+
+test("all bundled plugin manifests are valid and answer stdio initialize", async () => {
+  const pluginsRoot = new URL("..", import.meta.url).pathname;
+  const entries = await readdir(pluginsRoot, { withFileTypes: true });
+  const pluginDirs = entries.filter(entry => entry.isDirectory() && entry.name !== "sdk").map(entry => entry.name).sort();
+  assert.deepEqual(pluginDirs, [
+    "aietalks",
+    "chrome-bookmarks",
+    "claude-code",
+    "github",
+    "jira",
+    "local-folders",
+    "notion",
+    "youtube",
+  ]);
+  for (const dir of pluginDirs) {
+    const pluginDir = path.join(pluginsRoot, dir);
+    const manifest = JSON.parse(await readFile(path.join(pluginDir, "plugin.json"), "utf8"));
+    assert.equal(manifest.id, dir);
+    assert.equal(typeof manifest.name, "string");
+    assert(manifest.name.length > 0);
+    assert.equal(manifest.version, "1.0.0");
+    assert.equal(manifest.protocolVersion, 1);
+    assert.equal(manifest.kind, "ragrep-source");
+    assert.equal(manifest.runtime, "node");
+    assert(Array.isArray(manifest.args));
+    assert(Array.isArray(manifest.credentialNames));
+    assert(Array.isArray(manifest.capabilities) && manifest.capabilities.includes("sync"));
+    assert.equal(manifest.configSchema?.type, "object");
+    assert.equal(manifest.configSchema?.additionalProperties, false);
+    const entrypoint = path.join(pluginDir, manifest.entrypoint);
+    assert((await stat(entrypoint)).isFile(), `${dir} entrypoint must exist`);
+    const child = spawn(process.execPath, [entrypoint], { stdio: ["pipe", "pipe", "pipe"] });
+    let out = "", err = "";
+    child.stdout.on("data", data => { out += data; });
+    child.stderr.on("data", data => { err += data; });
+    child.stdin.end(JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: 1 } }) + "\n");
+    const code = await new Promise((resolve, reject) => { child.on("exit", resolve); child.on("error", reject); });
+    assert.equal(code, 0, `${dir} exited with ${code}: ${err}`);
+    const response = JSON.parse(out.trim());
+    assert.equal(response.id, 1);
+    assert.equal(response.error, undefined);
+    assert.equal(response.result.protocolVersion, 1);
+    assert(Array.isArray(response.result.capabilities) && response.result.capabilities.includes("sync"));
+    for (const cap of response.result.capabilities) assert(manifest.capabilities.includes(cap), `${dir} capability ${cap} missing from manifest`);
+  }
+});
+
+test("Notion rejects invalid configuration, missing credentials, and upstream errors without deletion", async () => {
+  const root = "a".repeat(32), ds = "b".repeat(32), page = "c".repeat(32);
+  assert.throws(() => new NotionSource().configure({}), /Select Notion pages or dataSources/);
+  assert.throws(() => new NotionSource().configure({ pages: ["not-a-notion-id"] }), /page\/data-source IDs/);
+  assert.throws(() => new NotionSource().configure({ pages: [root], token: "must-not-persist" }), /Unsupported configuration/);
+  await assert.rejects(new NotionSource({ http: http(() => ({})) }).sync(null, { pages: [root] }, undefined, {}), /Authentication required/);
+  const unauthorized = new NotionSource({ http: http(() => new Response("denied", { status: 401 })) });
+  await assert.rejects(unauthorized.sync(null, { pages: [root] }, undefined, credentials), /HTTP 401/);
+  const brokenCursor = new NotionSource({ http: http(() => ({ results: [], has_more: true })) });
+  await assert.rejects(brokenCursor.sync(null, { dataSources: [ds] }, undefined, credentials), /Missing Notion pagination cursor/);
+  const dataSourceRemote = http(url => {
+    if (url.pathname.endsWith(`/data_sources/${ds}/query`)) return { results: [{ object: "page", id: page }], has_more: false };
+    if (url.pathname.endsWith(`/pages/${page}`)) return { object: "page", id: page, properties: { Name: { type: "title", title: [{ plain_text: "DB Row" }] } }, url: "https://notion.so/row" };
+    return { results: [{ id: "d".repeat(32), type: "paragraph", paragraph: { rich_text: [{ plain_text: "Row text" }] } }], has_more: false };
+  });
+  const { records, output } = await inventory(new NotionSource({ http: dataSourceRemote }), { dataSources: [ds] });
+  assert.equal(records.length, 1);
+  assert(records[0].content.includes("Row text"));
+  assert.deepEqual(output.discoveredIds, [page]);
 });
