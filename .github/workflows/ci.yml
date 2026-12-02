@@ -64,7 +64,8 @@ jobs:
       - run: cargo check --locked --workspace --all-targets
 
   ios-engine:
-    runs-on: macos-latest
+    # Cross-compile for ARM64 iOS with the iPhoneOS SDK on an Intel host.
+    runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: rustup target add aarch64-apple-ios
