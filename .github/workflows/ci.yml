@@ -74,7 +74,8 @@ jobs:
       - run: cargo check --locked -p ragrep-engine --target aarch64-apple-ios
 
   macos-app:
-    runs-on: macos-latest
+    # Test the desktop app on macOS 27 with Xcode 27 and Apple Silicon.
+    runs-on: xcode-27
     defaults:
       run:
         working-directory: macos/gpui
