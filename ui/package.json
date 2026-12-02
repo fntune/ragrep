@@ -2,6 +2,7 @@
   "name": "ragrep-console",
   "private": true,
   "version": "0.1.0",
+  "license": "MIT",
   "type": "module",
   "description": "ragrep retrieval console — operator + search dashboard, served by the ragrep binary.",
   "scripts": {
