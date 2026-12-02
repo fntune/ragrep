@@ -10,6 +10,7 @@ Needs numpy, faiss-cpu, hnswlib (e.g. `uv venv && uv pip install numpy faiss-cpu
 import argparse
 import json
 import os
+import sys
 import time
 from collections.abc import Callable
 
@@ -34,6 +35,10 @@ a = ap.parse_args()
 faiss.omp_set_num_threads(a.threads)
 x = np.fromfile(a.emb, dtype="<f4").reshape(-1, a.dim)
 n = len(x)
+if not 1 <= a.queries <= n:
+    ap.error(f"--queries must be between 1 and the number of vectors ({n}), got {a.queries}")
+if not 1 <= a.k <= n:
+    ap.error(f"-k must be between 1 and the number of vectors ({n}), got {a.k}")
 rng = np.random.default_rng(0)
 qs = x[rng.choice(n, a.queries, replace=False)].copy()
 qs += rng.normal(0, 0.01, qs.shape).astype("f4")  # perturb so queries aren't exact hits
@@ -50,4 +55,7 @@ recall = float(np.mean([len(set(gt[i]) & set(hl[i])) / a.k for i in range(len(qs
 rows.append({"engine": "hnswlib M=16 efC=200 ef=512", "build_s": round(hb, 2), "recall_at_k": round(recall, 4), **r})
 out = {"chunks": n, "dim": a.dim, "k": a.k, "queries": a.queries, "threads": a.threads,
        "note": "in-process lower bound, single query at a time, no HTTP/BM25/RRF; not product-equivalent", "rows": rows}
-json.dump(out, open(a.out, "w"), indent=2); print(json.dumps(out, indent=2))
+report = json.dumps(out, indent=2) + "\n"
+with open(a.out, "w", encoding="utf-8") as output:
+    output.write(report)
+sys.stdout.write(report)

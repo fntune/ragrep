@@ -1,6 +1,7 @@
 [data]
 raw_dir = "data/raw"
-index_dir = "data/index"
+# Keep handbook builds separate from indexes created with the previous default.
+index_dir = "data/handbook-index"
 
 [ingest]
 batch_size = 32
@@ -8,10 +9,10 @@ max_chunk_tokens = 512
 chunk_overlap_tokens = 64
 
 [embedding]
-# provider = "hash" is a keyless, deterministic, non-semantic embedder for
-# offline dev/test/CI (no network). Production uses voyage/openai/gemini.
-provider = "voyage"
-model_name = "voyage-4"
+# Hash embeddings run offline without a key. For semantic retrieval, select
+# a model and provider from docs/REFERENCE.md.
+provider = "hash"
+model_name = "quickstart-hash"
 # base_url repoints an HTTP provider at a self-hosted or proxied endpoint and
 # makes its API-key env var optional; `openai` + base_url covers any
 # OpenAI-compatible server (TEI, vLLM, Ollama, LM Studio). dim declares the
@@ -28,7 +29,6 @@ model_name = "voyage-4"
 # "none" disables reranking (hybrid = dense + BM25 + RRF only). Omitting this
 # table defaults to voyage and degrades every query without VOYAGE_API_KEY.
 provider = "none"
-model_name = "rerank-2.5"
 
 [retrieval]
 top_k_dense = 20
@@ -42,23 +42,7 @@ hnsw_ef_search = 512
 # than exact-scoring every candidate. Leave unset for recall-first behavior.
 # hnsw_exact_candidate_limit = 4096
 
-[generation]
-model_name = "gemma3:4b"
-ollama_url = "http://localhost:11434"
-temperature = 0.3
-max_tokens = 1024
-
 [[index]]
-id = "help-articles"
-connector = "freshdesk"
-metadata_indexes = ["portal_id", "status", "folder_id"]
-
-[[index]]
-id = "help-offers"
-connector = "freshdesk"
-metadata_indexes = ["portal_id", "status", "folder_id"]
-
-[[index]]
-id = "help-videos"
-connector = "youtube"
-metadata_indexes = ["portal_id", "playlist_id"]
+id = "handbook"
+connector = "document"
+metadata_indexes = ["team"]

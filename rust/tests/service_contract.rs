@@ -9,7 +9,8 @@ fn parse<T: DeserializeOwned>(value: &Value) {
 
 #[test]
 fn public_dtos_accept_shared_v1_wire_fixtures() {
-    let fixture: Value = serde_json::from_str(include_str!("../../sdk/fixtures/v1.json")).unwrap();
+    let fixture: Value =
+        serde_json::from_str(include_str!("fixtures/knowledge-service-v1.json")).unwrap();
     assert_eq!(fixture["protocolVersion"], 1);
     for case in fixture["cases"].as_array().unwrap() {
         let value = &case["value"];

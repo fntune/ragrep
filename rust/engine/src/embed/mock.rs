@@ -88,7 +88,9 @@ impl Server {
                     // Detached per-connection thread: it ends when the reply is
                     // written, well before the test joins the accept loop.
                     let before_body = Arc::clone(&before_body);
-                    std::thread::spawn(move || handle(stream, &requests, &*responder, &*before_body));
+                    std::thread::spawn(move || {
+                        handle(stream, &requests, &*responder, &*before_body)
+                    });
                 }
             })
         };

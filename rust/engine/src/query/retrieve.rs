@@ -575,7 +575,10 @@ mod tests {
 
         assert!(Arc::ptr_eq(&first, &second));
         assert!(!Arc::ptr_eq(&first, &third));
-        assert_eq!(first.as_slice(), bm25.scores("profile verification").as_slice());
+        assert_eq!(
+            first.as_slice(),
+            bm25.scores("profile verification").as_slice()
+        );
     }
 
     /// Declines exact candidate scoring (as HNSW does above its scan budget)

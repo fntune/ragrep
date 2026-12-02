@@ -4,6 +4,14 @@ All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.1.1] - 2026-12-02
+
+- The CLI and demo use the offline handbook dataset. The default configuration needs no provider key and writes to `data/handbook-index`. Existing v0.1.0 indexes in `data/index` use their original configuration.
+- Tagged releases require formatting, lint, test, client and build checks. The workflow builds CLI archives for Linux x86_64, Linux ARM64 and Apple Silicon macOS.
+- The container runs as a non-root user, includes source plugins and checks the server’s liveness endpoint.
+- Rust and SDK packages include license and usage information. The desktop build command can build the app without replacing the installed copy.
+- The reference covers local models, search pagination, tenant keys and worker readiness. The security policy covers the service, clients and macOS host.
+
 ## [0.1.0] - 2026-11-30
 
 First public release.
@@ -19,4 +27,5 @@ First public release.
 - The macOS app with a background host, Keychain, Spotlight and Shortcuts, and a Raycast extension.
 - Linux x86_64 release binaries.
 
+[0.1.1]: https://github.com/fntune/ragrep/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/fntune/ragrep/releases/tag/v0.1.0

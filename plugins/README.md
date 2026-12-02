@@ -2,6 +2,8 @@
 
 These packages implement the engine's version-1 JSON-RPC stdio source protocol. They emit generic `document` records and need a `document` index. The engine owns durable checkpoints, retries, and publication. Credentials are transient `configure` / `sync` parameters and must never be placed in `config`.
 
+The bundled source packages use version 1.0.0 independently of the Ragrep binary. A change to a plugin version resets saved checkpoints for that source. AIE Talks remains an optional source for the public talk catalog. It runs when configured.
+
 Keep the `sdk` directory inside `plugins` when you install the packages. They require Node 22 or later and use only its standard library. Slack, Confluence, and Google Drive are unsupported.
 
 | Package | Configuration | Transient credentials |
@@ -25,6 +27,7 @@ Keep the `sdk` directory inside `plugins` when you install the packages. They re
 - Notion traverses selected roots and data sources, including nested blocks and child pages/databases. It does not mistake global search for a complete workspace inventory. Failed/unauthorized/not-found reads fail the scan without inventing deletions.
 - Claude uses version-tolerant transcript parsing, deduplicates UUIDs, ignores unknown/internal event types, and tolerates an incomplete final JSONL line. Local Markdown/text exports are also supported. It never infers deletion when a transcript disappears. To forget a previously archived session, the service must delete the record and preserve an exclusion. `excludeSessions` prevents reimport but alone does not delete archived engine records.
 - Memory mode preserves each normalized JSONL record's content and upstream URL. Code mode requires a Git working tree and respects Git ignore rules. Both exclude secret filename patterns, generated/runtime directories, binary data, and symlinks. Files larger than the configured limit are excluded. A file deleted after discovery keeps its previous record until the next inventory, so the scan finishes instead of retrying the missing file.
+- With no `profiles` setting, Chrome bookmarks reads the stable Chrome `Default` profile on macOS, Linux, or Windows. For a different profile, set `profiles` to the Profile Path from `chrome://version`. See the [Chromium profile directory reference](https://chromium.googlesource.com/chromium/src/+/HEAD/docs/user_data_dir.md).
 - Chrome bookmarks retain titles, URLs, and folders if extraction fails. Public page extraction uses no browser cookies or source credentials, validates all DNS answers and redirects, and pins the chosen public address.
 - YouTube supports likes and explicit accessible playlists. `WL`/Watch Later is rejected with an import explanation. Imports accept JSON video arrays (`id`/`videoId`/`url`, optional `title`, `description`, `transcript`), URL lists, and URL-containing CSVs. Explicit local `.vtt`, `.srt`, or text transcripts are supported. No arbitrary-video transcript-download API is assumed.
 

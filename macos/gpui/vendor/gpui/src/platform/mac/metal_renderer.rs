@@ -1,3 +1,5 @@
+// Modified by fntune from GPUI 0.2.2 (Apache-2.0). Track outstanding presentations and wake deferred draws.
+
 use super::metal_atlas::MetalAtlas;
 use crate::{
     AtlasTextureId, Background, Bounds, ContentMask, DevicePixels, MonochromeSprite, PaintSurface,

@@ -182,9 +182,7 @@ mod tests {
     fn shared_terms_score_above_disjoint_terms() {
         let embedder = Embedder::new("synthetic-dense-512").unwrap();
         let q = embedder.embed_query("upload limit").unwrap();
-        let shared = embedder
-            .embed_query("daily upload limit details")
-            .unwrap();
+        let shared = embedder.embed_query("daily upload limit details").unwrap();
         let disjoint = embedder.embed_query("two factor authentication").unwrap();
         assert!(dot(&q, &shared) > dot(&q, &disjoint));
     }

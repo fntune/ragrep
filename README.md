@@ -15,7 +15,7 @@ Hybrid search over your documents, tickets and notes. One Rust binary builds an 
 
 **3.3 ms median, 6.0 ms p95** for semantic search over **300,000 chunks** with every cache off: HNSW index, synthetic 1024-dim vectors, full HTTP round trip, 4 concurrent clients on a 4-vCPU cloud VM. [How it was measured](docs/BENCHMARKS.md#1-offline-latency).
 
-**Status:** early (0.1). CI builds and tests on Linux x86_64.
+**Status:** early (0.1).
 
 ## Install
 
@@ -29,7 +29,11 @@ cargo install --path rust --locked
 The checkout pins Rust 1.99.0 in `rust-toolchain.toml`; Rustup selects it
 automatically. The minimum compiler version is 1.97.1, required by Rig.
 
-Run `ragrep --version` to verify the install. Linux x86_64 binaries are on the [releases page](https://github.com/fntune/ragrep/releases).
+Run `ragrep --version` to verify the install. For a prebuilt CLI, select the archive for your operating system and CPU on the [releases page](https://github.com/fntune/ragrep/releases).
+
+If you used the v0.1.0 default indexes, keep their original configuration
+when you upgrade. The new sample writes to a separate directory. See the
+[upgrade instructions](docs/OPERATIONS.md#upgrade-from-the-v010-sample-configuration).
 
 ## Quick start
 
@@ -117,10 +121,16 @@ more), a permission setting for each source, Ask with cited passages, and
 relevance feedback. The macOS app is a native GPUI client of that service. It
 keeps API keys in Keychain and adds Spotlight results and Shortcuts actions.
 
+Search needs a source with published records. Start the service, then configure
+and sync a source in the macOS app or with `ragrep sources configure` and
+`ragrep sources sync`. Wait for the source to report ready. Ask also needs a
+running model at the endpoint in the service settings. See the
+[source and model settings](docs/KNOWLEDGE-SERVICE.md).
+
 ```bash
 cargo build --manifest-path rust/Cargo.toml --release --features local-embeddings --bin ragrep
 ./rust/target/release/ragrep service --ready-json
-# In another terminal:
+# In another terminal, after the source is ready:
 ./rust/target/release/ragrep search "onboarding decisions" --experience enhanced
 ./rust/target/release/ragrep ask "What changed, and why?"
 ```
@@ -197,7 +207,7 @@ Given the same vectors, ragrep's dense search matches Qdrant, Weaviate, Milvus L
 
 ## Limits
 
-- CI ships release binaries for Linux x86_64 only. Other platforms need a source build.
+- For a platform without a release archive, build the CLI from source. The macOS CLI archive contains the command-line program. Build the desktop app separately.
 - The default `flat` index slows down as your corpus grows. Set `dense_kind = "hnsw"` for large corpora; HNSW builds take about 4 minutes for 300,000 chunks on 4 vCPUs.
 - A broad metadata filter is slow with HNSW, because HNSW filters after the vector search.
 - Hybrid is not always better than semantic. On the BEIR question sets above it scored lower, so measure on your own data.
@@ -217,6 +227,7 @@ Watch the reranker: if `config.toml` has no `[reranker]` table, it defaults to V
 - [Reference](docs/REFERENCE.md): search flags, named indexes and connectors, HTTP API, providers, index upgrades.
 - [Engine](docs/ENGINE.md): the `ragrep-engine` library contract for embedding the engine in another application.
 - [Operations](docs/OPERATIONS.md): auth, readiness, metrics, on-disk layout, container image.
+- [Knowledge service](docs/KNOWLEDGE-SERVICE.md), [clients and MCP](docs/KNOWLEDGE-CLIENTS.md), and [verification](docs/KNOWLEDGE-VERIFICATION.md).
 - [Benchmarks](docs/BENCHMARKS.md), [Source plugins](docs/SOURCE-PLUGINS.md), [Roadmap](docs/ROADMAP.md), [Decisions](docs/DECISIONS.md).
 - [Changelog](CHANGELOG.md), [Contributing](CONTRIBUTING.md), [Security](SECURITY.md), [Code of conduct](CODE_OF_CONDUCT.md).
 
@@ -233,4 +244,6 @@ See [CONTRIBUTING](CONTRIBUTING.md).
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+Ragrep uses the [MIT License](LICENSE). The macOS app includes a modified copy
+of Zed Industries’ GPUI library under the [Apache License 2.0](macos/gpui/vendor/gpui/LICENSE-APACHE).
+See the [GPUI source and modification record](macos/gpui/vendor/gpui/UPSTREAM.md).

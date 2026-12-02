@@ -96,8 +96,24 @@ curl -X PUT "http://localhost:8080/knowledge/records/handbook/backups" \
 curl -X POST "http://localhost:8080/knowledge/reload"
 ```
 
-`/search` takes `q`, `mode`, `index`, `n`, `filter`, `after`, `before` and
-`scores`. Unlike the CLI, it defaults to `mode=grep`, so pass `mode=hybrid`.
+Both `GET /search` and `POST /search` accept the following options.
+
+| Option | Use |
+|---|---|
+| `q`, `mode` | Supply the search text. The HTTP default is `grep` for substring matches. Use `lexical` for BM25 without an embedding call, `semantic` for vector search, or `hybrid` for combined results. |
+| `index`, `filter`, `after`, `before` | Select a named index and restrict results by metadata or date. |
+| `n`, `offset`, `cursor` | Set the page size (1–200). Use a zero-based offset or pass the previous page’s `next_cursor` with the same query. Omit `offset` when using a cursor. Restart at the first page if the server returns HTTP 410. |
+| `total_matches` | Grep counts substring matches by default. Set this to `false` to stop after the page and one extra hit. For semantic and hybrid search, `true` counts chunks in the filter scope and can require a full scan. |
+| `scores`, `metadata`, `context`, `full` | Control score fields, metadata and how much matching text the response includes. |
+
+JSON requests also accept `filters`, a list of clauses. Every clause and each
+supplied date or metadata filter must match. Use `eq` for typed equality,
+`contains` for a case-insensitive substring and `range` for inclusive integer
+bounds. Batch search legs accept the same clauses.
+
+```json
+{"q":"account","mode":"lexical","filters":[{"op":"eq","key":"team","value":"identity"}]}
+```
 
 A write that changed records answers with `pending: true` and a
 `readiness_url`; poll it until it returns `200`. Details are in
@@ -109,17 +125,27 @@ it. A source build shows a placeholder page until you run `make build-ui`
 
 ## Providers
 
-| Provider | Default model | Env var |
+| Provider | Model | Env var |
 |----------|---------------|---------|
 | `voyage` | `voyage-4` | `VOYAGE_API_KEY` |
 | `openai` | set in `config.toml` | `OPENAI_API_KEY` |
 | `gemini` | set in `config.toml` | `GEMINI_API_KEY` |
+| `fastembed` | `all-MiniLM-L6-v2-q` or `all-MiniLM-L6-v2` | none |
 | `hash` | any string | none; deterministic and lexical, for offline use and tests |
 
-Set `base_url` on `openai` to use any OpenAI-compatible embedding server, such
-as Ollama, vLLM, TEI or LM Studio. The key then becomes optional.
+In `[embedding]`, set `base_url` to override the HTTP provider endpoint. For
+example, set `provider = "openai"` to use an OpenAI-compatible server such
+as Ollama, vLLM, TEI or LM Studio. The key is optional with a custom endpoint.
+Set `dim` to the model’s native vector width if the model is unknown to
+Ragrep. Set `concurrency` to the number of document embedding requests that
+may run at once (1–64, default 1). Higher values also select the shorter
+request interval for paid providers. This setting applies to HTTP providers.
 
-Reranking supports Voyage `rerank-2.5`, or `provider = "none"` to turn it off.
+Reranking supports Voyage `rerank-2.5` and local FastEmbed
+(`provider = "fastembed"`, `model_name = "bge-reranker-base"`). Build with
+`--features local-embeddings` to use either local model provider. Allow the
+first run to download the selected models or supply a populated model cache.
+Set `provider = "none"` to turn reranking off.
 It applies to `hybrid` queries only. If `config.toml` has no `[reranker]`
 table, the reranker defaults to Voyage. It then sends each hybrid query and its
 top candidate passages to Voyage when `VOYAGE_API_KEY` is set. Without the key,

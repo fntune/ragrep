@@ -6,7 +6,7 @@ import { Badge, Panel } from "../components";
 import { api } from "../api/client";
 import { useAsync } from "../lib/hooks";
 
-const FORM_SECTIONS = ["embedding", "reranker", "retrieval", "ingest", "generation", "data"];
+const FORM_SECTIONS = ["embedding", "reranker", "retrieval", "ingest", "data"];
 
 export function SettingsSurface() {
   const { data, error, loading } = useAsync(() => api.config(), []);
@@ -105,7 +105,7 @@ export function SettingsSurface() {
   );
 }
 
-// f32 config values (e.g. temperature 0.3) arrive widened to f64 — 0.30000001192092896.
+// Serialized f32 values can arrive widened to f64.
 // Trim non-integers back to f32 precision so the rendered value matches config.toml.
 function fmtValue(v: unknown): string {
   if (typeof v === "string") return `"${v}"`;
@@ -152,7 +152,7 @@ function RouteList({ label, sub, routes, locked }: { label: string; sub: string;
 function configToToml(c: Record<string, any>): string {
   const section = (name: string, obj: Record<string, any>) =>
     `[${name}]\n` + Object.entries(obj).map(([k, v]) => `${k} = ${fmtValue(v)}`).join("\n");
-  const order = ["data", "ingest", "embedding", "reranker", "retrieval", "generation"];
+  const order = ["data", "ingest", "embedding", "reranker", "retrieval"];
   const blocks = order.filter((n) => c[n]).map((n) => section(n, c[n]));
   const indexes: { id: string; connector: string }[] = c.index ?? [];
   const indexBlocks = indexes.map((ix) => `[[index]]\nid = "${ix.id}"\nconnector = "${ix.connector}"`);

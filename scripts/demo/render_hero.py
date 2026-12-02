@@ -3,7 +3,7 @@
 
 Runs a few quick-start queries against the sample handbook and writes the
 terminal session as a static SVG, so the picture always matches what the
-binary prints. Run from the repository root after the quick-start ingest:
+binary prints. Run it after ingesting the quick-start records in the checkout:
 
     python3 scripts/demo/render_hero.py --out docs/assets/hero.svg
 """
@@ -14,21 +14,24 @@ import re
 import shlex
 import shutil
 import subprocess
+import sys
+from pathlib import Path
 
-CONFIG = "examples/quickstart/config.toml"
-COMMANDS = [
+ROOT = Path(__file__).resolve().parents[2]
+CONFIG = ROOT / "examples/quickstart/config.toml"
+COMMANDS = (
     ('ragrep "I can\'t log in" -m grep', "exact match finds nothing"),
     ('ragrep "I can\'t log in" -n 1 -c 96', "hybrid finds the answer"),
     ('ragrep "RL-1007" -n 1 -c 96', "and still nails exact codes"),
-]
+)
 ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
 
 
-def run(binary, cmd):
+def run(binary: str, cmd: str) -> list[str]:
     argv = shlex.split(cmd)
     argv[0] = binary
-    argv += ["--config", CONFIG]
-    out = subprocess.run(argv, capture_output=True, text=True, check=True).stdout
+    argv += ["--config", str(CONFIG)]
+    out = subprocess.run(argv, cwd=ROOT, capture_output=True, text=True, check=True).stdout
     lines = []
     for line in ANSI.sub("", out).splitlines():
         s = line.rstrip()
@@ -40,7 +43,7 @@ def run(binary, cmd):
     return lines
 
 
-def render(blocks):
+def render(blocks: list[tuple[str, str, list[str]]]) -> str:
     line_h, pad, font = 22, 28, 15
     widths = [len(cmd) + len(note) + 7 for cmd, note, _ in blocks]
     widths += [len(line) for _, _, output in blocks for line in output]
@@ -84,15 +87,18 @@ def render(blocks):
     return "\n".join(parts) + "\n"
 
 
-def main():
+def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--binary", default=shutil.which("ragrep") or "rust/target/release/ragrep")
-    ap.add_argument("--out", default="docs/assets/hero.svg")
+    ap.add_argument("--binary", default=shutil.which("ragrep") or str(ROOT / "rust/target/release/ragrep"))
+    ap.add_argument("--out", type=Path, default=ROOT / "docs/assets/hero.svg")
     args = ap.parse_args()
-    blocks = [(cmd, note, run(args.binary, cmd)) for cmd, note in COMMANDS]
-    with open(args.out, "w") as f:
-        f.write(render(blocks))
-    print(f"wrote {args.out}")
+    binary = shutil.which(args.binary)
+    if binary is None:
+        ap.error(f"ragrep executable not found: {args.binary}")
+    executable = str(Path(binary).resolve())
+    blocks = [(cmd, note, run(executable, cmd)) for cmd, note in COMMANDS]
+    args.out.write_text(render(blocks), encoding="utf-8")
+    sys.stdout.write(f"wrote {args.out}\n")
 
 
 if __name__ == "__main__":

@@ -31,8 +31,7 @@ returns `busy` while the previous worker holds the lock. Retry after it exits.
 The local and cloud profiles have separate locks. When
 upgrading from protocol 2, stop the previous service and its workers before
 starting the new service. A protocol 2 worker does not take the profile lock.
-`script/build_and_run.sh` waits up to 60 seconds for the bundled `ragrep serve`
-workers to exit after it stops the app, and it stops the install if one still runs.
+For the macOS install and upgrade procedure, see [macOS setup](../macos/README.md).
 
 For headless local generation, pass `--ollama /absolute/path/to/ollama`. The
 service starts a private loopback runtime with cloud forwarding disabled,
@@ -335,11 +334,10 @@ restart; it opens only after restricted records and their derived notes have
 been reconciled and the previous publisher has stopped. Archived upstream
 records survive migration even when they are no longer available for refetch.
 Source removal uses the same durable recovery path. Removal before cutover
-cancels a pending move first. Each maintenance pass, the first one at startup,
-uses the legacy catalog identifiers `uptodo` and `screenshots` to remove retired
-sources and their raw records through that path. The service rejects new sources
-of those kinds. Each retired source is removed on its own, and a failed one is retried on
-the next pass. Each journal entry recovers on its own: a failed move or removal
+cancels a pending move first. At startup and during maintenance, the service
+removes retired source types and their raw records from older catalogs through
+that path. The service rejects new sources of those kinds. It removes each
+retired source separately and retries a failed removal on the next pass. Each journal entry recovers on its own: a failed move or removal
 keeps its entry, and the cloud fence stays closed while a restrictive entry
 remains. A deletion reports the result of that source's removal. A configuration
 or pause can commit its changes and then return an error from shared record

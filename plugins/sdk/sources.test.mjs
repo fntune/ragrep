@@ -9,7 +9,7 @@ import { Http, SnapshotSource, hash } from "./index.mjs";
 import { fetchPublicPage, isPublicAddress, readableText } from "./public-page.mjs";
 import { LocalFoldersSource } from "../local-folders/main.mjs";
 import { ClaudeCodeSource, parseSession } from "../claude-code/main.mjs";
-import { ChromeBookmarksSource } from "../chrome-bookmarks/main.mjs";
+import { ChromeBookmarksSource, defaultChromeProfile } from "../chrome-bookmarks/main.mjs";
 import { YouTubeSource, parseImports } from "../youtube/main.mjs";
 import { JiraSource } from "../jira/main.mjs";
 import { GitHubSource } from "../github/main.mjs";
@@ -43,6 +43,14 @@ async function inventory(source, config, { restart } = {}) {
   } while (!output.complete);
   return { records: [...records.values()], output, checkpoints };
 }
+
+test("Chrome resolves the default stable profile for each desktop platform", () => {
+  assert.equal(defaultChromeProfile("darwin", "/Users/test", {}), "/Users/test/Library/Application Support/Google/Chrome/Default");
+  assert.equal(defaultChromeProfile("linux", "/home/test", {}), "/home/test/.config/google-chrome/Default");
+  assert.equal(defaultChromeProfile("linux", "/home/test", { XDG_CONFIG_HOME: "/config" }), "/config/google-chrome/Default");
+  assert.equal(defaultChromeProfile("win32", "C:\\Users\\test", { LOCALAPPDATA: "D:\\local" }), "D:\\local\\Google\\Chrome\\User Data\\Default");
+  assert.equal(defaultChromeProfile("win32", "C:\\Users\\test", {}), "C:\\Users\\test\\AppData\\Local\\Google\\Chrome\\User Data\\Default");
+});
 
 test("snapshot byte budget preserves restart progress and final reconciliation with a large inventory", async t => {
   const items = Array.from({ length: 18_000 }, (_, i) => ({ id: String(i), descriptor: "d".repeat(400) }));

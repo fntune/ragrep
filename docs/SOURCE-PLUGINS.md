@@ -57,13 +57,24 @@ Status distinguishes idle, fetching, stored, indexing, ready, failed and unsuppo
 
 ## Managed engine lifecycle
 
-Use `ragrep serve --host 127.0.0.1 --port 0 --ready-json --exit-on-stdin-eof --config /path/config.toml` with `RAGREP_NO_DOTENV=1` and a fresh `RAGREP_AUTH_TOKEN`. The single stdout readiness line is `{type:"ready",protocolVersion:1,address:"http://127.0.0.1:<port>"}`. Diagnostics go to stderr. Closing parent stdin stops the engine and its source workers. `ragrep ingest --exit-on-stdin-eof` also supports managed migration workers. `RAGREP_SOURCES_PAUSED=1` prevents any source fetching before the embedding host sends its explicit activity state.
+Use `ragrep serve --host 127.0.0.1 --port 0 --ready-json --exit-on-stdin-eof --config /path/config.toml` with `RAGREP_NO_DOTENV=1` and a fresh `RAGREP_AUTH_TOKEN`. The worker prints one readiness object on stdout. For example:
+
+```json
+{"type":"ready","protocolVersion":1,"workerProtocol":3,"address":"http://127.0.0.1:49152"}
+```
+
+Read the actual port from `address`. The knowledge service requires worker protocol 3. Diagnostics go to stderr. Closing parent stdin stops the engine and its source workers. `ragrep ingest --exit-on-stdin-eof` also supports managed migration workers. `RAGREP_SOURCES_PAUSED=1` prevents any source fetching before the embedding host sends its explicit activity state.
 
 Applications with their own change feeds can use the raw record, search, and readiness APIs directly. A client can place compatible embeddings in separate `data.index_dir` stores and switch after the new generation publishes.
 
 ## Bundled sources
 
-`plugins/aietalks` is a standalone Node package. It reads the AIETalks sitemap and retrieves talk and pack summaries through MCP. Import resumes from a checkpoint. Refresh fetches bounded pages, retries transient rate limits, and preserves attribution. The host stores records by source and record ID, so two IDs can retain identical text. During indexing, the engine uses hashes to reuse embeddings for identical inputs. For the full list of bundled packages and their options, see the [plugin guide](../plugins/README.md).
+Use `local-folders` to index files from the directories in its `paths` setting.
+Use `github` to sync issues and pull requests from the repositories in its
+`repositories` setting. The GitHub plugin accepts an `accessToken` through the
+credential broker. Both sources report a complete inventory so the host can
+remove records that disappeared upstream. The [plugin guide](../plugins/README.md)
+lists the other bundled sources and their configuration.
 
 ## Live ingestion progress
 

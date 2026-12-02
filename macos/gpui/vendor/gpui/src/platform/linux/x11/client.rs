@@ -1,3 +1,5 @@
+// Modified by fntune from GPUI 0.2.2 (Apache-2.0). Use the default invalidation flag for X11 frame requests.
+
 use crate::{Capslock, xcb_flush};
 use anyhow::{Context as _, anyhow};
 use ashpd::WindowIdentifier;

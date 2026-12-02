@@ -1,0 +1,497 @@
+{
+  "protocolVersion": 1,
+  "cases": [
+    {
+      "name": "searchOmittedScope",
+      "schema": "SearchRequest",
+      "value": {
+        "query": "question"
+      }
+    },
+    {
+      "name": "searchEmptyScope",
+      "schema": "SearchRequest",
+      "value": {
+        "query": "question",
+        "sourceIds": [],
+        "experience": "standard",
+        "mode": "lexical"
+      }
+    },
+    {
+      "name": "searchNullScope",
+      "schema": "SearchRequest",
+      "value": {
+        "query": "question",
+        "sourceIds": null,
+        "experience": "liveEnhanced",
+        "after": "2026-01-01",
+        "before": null
+      }
+    },
+    {
+      "name": "searchScoped",
+      "schema": "SearchRequest",
+      "value": {
+        "query": "question",
+        "sourceIds": [
+          "notes"
+        ],
+        "experience": "enhanced",
+        "pageSize": 20
+      }
+    },
+    {
+      "name": "askRequest",
+      "schema": "AskRequest",
+      "value": {
+        "question": "question",
+        "sourceIds": [
+          "notes"
+        ],
+        "target": "local",
+        "conversationId": null
+      }
+    },
+    {
+      "name": "resultPage",
+      "schema": "ResultPage",
+      "value": {
+        "operationId": "operation-1",
+        "sessionId": "session-1",
+        "query": "question",
+        "latencyMs": 24.75,
+        "results": [
+          {
+            "id": "result-1",
+            "record": {
+              "sourceId": "notes",
+              "externalId": "item:1"
+            },
+            "title": "A note",
+            "snippet": "An exact retrieved passage.",
+            "sourceUrl": "https://example.test/note",
+            "metadata": {},
+            "citationId": "citation-1",
+            "latencyMs": 12.5
+          }
+        ],
+        "nextCursor": "opaque+cursor/1",
+        "warnings": [],
+        "queries": [
+          "question"
+        ],
+        "futureOptionalField": "must be ignored"
+      }
+    },
+    {
+      "name": "resultPageWithoutLatency",
+      "schema": "ResultPage",
+      "value": {
+        "operationId": "operation-legacy",
+        "sessionId": "session-legacy",
+        "query": "question",
+        "results": [
+          {
+            "id": "result-legacy",
+            "record": {
+              "sourceId": "notes",
+              "externalId": "item:1"
+            },
+            "title": "A note",
+            "snippet": "An exact retrieved passage.",
+            "sourceUrl": null,
+            "metadata": {},
+            "citationId": "citation-legacy"
+          }
+        ],
+        "nextCursor": null,
+        "warnings": [],
+        "queries": ["question"]
+      }
+    },
+    {
+      "name": "evidence",
+      "schema": "Evidence",
+      "value": {
+        "id": "citation-1",
+        "record": {
+          "sourceId": "notes",
+          "externalId": "item:1"
+        },
+        "title": "A note",
+        "excerpt": "An exact retrieved passage.",
+        "contentRevision": "revision-1",
+        "passageHash": "hash-1",
+        "sourceUrl": "https://example.test/note",
+        "metadata": {
+          "source_id": "notes"
+        }
+      }
+    },
+    {
+      "name": "source",
+      "schema": "Source",
+      "value": {
+        "id": "notes",
+        "name": "Notes",
+        "pluginId": "local-folders",
+        "profile": "local",
+        "enabled": true,
+        "config": {
+          "paths": [
+            "/tmp/notes"
+          ]
+        },
+        "credentialRef": null,
+        "syncIntervalMs": 900000,
+        "policy": {
+          "cloudContext": false,
+          "spotlight": false
+        },
+        "state": "ready",
+        "records": 1,
+        "error": null
+      }
+    },
+    {
+      "name": "sourceList",
+      "schema": "SourceList",
+      "value": {
+        "sources": [
+          {
+            "id": "notes",
+            "name": "Notes",
+            "pluginId": "local-folders",
+            "profile": "local",
+            "enabled": true,
+            "config": {
+              "paths": [
+                "/tmp/notes"
+              ]
+            },
+            "credentialRef": null,
+            "syncIntervalMs": 900000,
+            "policy": {
+              "cloudContext": false,
+              "spotlight": false
+            },
+            "state": "ready",
+            "records": 1,
+            "error": null
+          }
+        ],
+        "plugins": [
+          {
+            "id": "local-folders",
+            "name": "Local Folders",
+            "configSchema": {
+              "type": "object"
+            },
+            "supported": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "records",
+      "schema": "RecordBatch",
+      "value": {
+        "sourceId": "notes",
+        "upsert": [
+          {
+            "id": "item:1",
+            "content": "A note",
+            "metadata": {}
+          }
+        ],
+        "delete": [],
+        "idempotencyKey": "mutation-key-1"
+      }
+    },
+    {
+      "name": "receipt",
+      "schema": "WriteReceipt",
+      "value": {
+        "sourceId": "notes",
+        "pending": true,
+        "publishSequence": 7,
+        "readinessUrl": "/v1/readiness/notes"
+      }
+    },
+    {
+      "name": "feedback",
+      "schema": "Feedback",
+      "value": {
+        "citationId": "citation-1",
+        "query": "question",
+        "verdict": "relevant"
+      }
+    },
+    {
+      "name": "recordRef",
+      "schema": "RecordRef",
+      "value": {
+        "sourceId": "notes",
+        "externalId": "item:1"
+      }
+    },
+    {
+      "name": "settings",
+      "schema": "Settings",
+      "value": {
+        "localEmbedding": {
+          "provider": "fastembed",
+          "modelName": "all-MiniLM-L6-v2-q",
+          "baseUrl": null,
+          "dim": null,
+          "credentialRef": null
+        },
+        "cloudEmbedding": null,
+        "localModel": {
+          "baseUrl": "http://127.0.0.1:11434/v1",
+          "model": "gemma3:4b",
+          "credentialRef": null
+        },
+        "providerModel": null,
+        "learning": true,
+        "liveSearch": {
+          "enabled": false,
+          "target": "local",
+          "debounceMs": 700,
+          "minChars": 3
+        }
+      }
+    },
+    {
+      "name": "settingsDocument",
+      "schema": "SettingsDocument",
+      "value": {
+        "localEmbedding": {
+          "provider": "fastembed",
+          "modelName": "all-MiniLM-L6-v2-q",
+          "baseUrl": null,
+          "dim": null,
+          "credentialRef": null
+        },
+        "cloudEmbedding": null,
+        "localModel": {
+          "baseUrl": "http://127.0.0.1:11434/v1",
+          "model": "gemma3:4b",
+          "credentialRef": null
+        },
+        "providerModel": null,
+        "learning": true,
+        "liveSearch": {
+          "enabled": false,
+          "target": "local",
+          "debounceMs": 700,
+          "minChars": 3
+        },
+        "revision": 3
+      }
+    },
+    {
+      "name": "published",
+      "schema": "PublishedPage",
+      "value": {
+        "generationId": "generation-1",
+        "records": [
+          {
+            "id": "item:1",
+            "title": "A note",
+            "searchableText": "A note",
+            "metadata": {},
+            "contentHash": "sha256"
+          }
+        ],
+        "nextCursor": null
+      }
+    },
+    {
+      "name": "readiness",
+      "schema": "Readiness",
+      "value": {
+        "sourceId": "notes",
+        "pending": false,
+        "status": "ready",
+        "profiles": []
+      }
+    },
+    {
+      "name": "capabilities",
+      "schema": "Capabilities",
+      "value": {
+        "version": 1,
+        "search": true,
+        "ask": true,
+        "localEmbeddings": true,
+        "platform": null
+      }
+    },
+    {
+      "name": "busyError",
+      "schema": "ServiceError",
+      "value": {
+        "error": {
+          "code": "busy",
+          "message": "Try again later",
+          "retryAfterMs": 500
+        }
+      }
+    },
+    {
+      "name": "startedEvent",
+      "schema": "OperationEvent",
+      "value": {
+        "operationId": "operation-1",
+        "sequence": 0,
+        "type": "started",
+        "data": {}
+      }
+    },
+    {
+      "name": "progressEvent",
+      "schema": "OperationEvent",
+      "value": {
+        "operationId": "operation-1",
+        "sequence": 1,
+        "type": "progress",
+        "data": {
+          "stage": "retrieval"
+        }
+      }
+    },
+    {
+      "name": "resultsEvent",
+      "schema": "OperationEvent",
+      "value": {
+        "operationId": "operation-1",
+        "sequence": 2,
+        "type": "results",
+        "data": {
+          "operationId": "operation-1",
+          "sessionId": "session-1",
+          "query": "question",
+          "latencyMs": 24.75,
+          "results": [
+            {
+              "id": "result-1",
+              "record": {
+                "sourceId": "notes",
+                "externalId": "item:1"
+              },
+              "title": "A note",
+              "snippet": "An exact retrieved passage.",
+              "sourceUrl": "https://example.test/note",
+              "metadata": {},
+              "citationId": "citation-1",
+              "latencyMs": 12.5
+            }
+          ],
+          "nextCursor": "opaque+cursor/1",
+          "warnings": [],
+          "queries": [
+            "question"
+          ],
+          "futureOptionalField": "must be ignored"
+        }
+      }
+    },
+    {
+      "name": "citationEvent",
+      "schema": "OperationEvent",
+      "value": {
+        "operationId": "operation-1",
+        "sequence": 3,
+        "type": "citation",
+        "data": {
+          "id": "citation-1",
+          "record": {
+            "sourceId": "notes",
+            "externalId": "item:1"
+          },
+          "title": "A note",
+          "excerpt": "An exact retrieved passage.",
+          "contentRevision": "revision-1",
+          "passageHash": "hash-1",
+          "sourceUrl": "https://example.test/note",
+          "metadata": {
+            "source_id": "notes"
+          }
+        }
+      }
+    },
+    {
+      "name": "answerDeltaEvent",
+      "schema": "OperationEvent",
+      "value": {
+        "operationId": "operation-1",
+        "sequence": 4,
+        "type": "answerDelta",
+        "data": {
+          "text": "café 🐈"
+        }
+      }
+    },
+    {
+      "name": "warningEvent",
+      "schema": "OperationEvent",
+      "value": {
+        "operationId": "operation-1",
+        "sequence": 6,
+        "type": "warning",
+        "data": {
+          "code": "localOnly",
+          "message": "Using local context"
+        }
+      }
+    },
+    {
+      "name": "completedEvent",
+      "schema": "OperationEvent",
+      "value": {
+        "operationId": "operation-1",
+        "sequence": 7,
+        "type": "completed",
+        "data": {
+          "status": "complete",
+          "conversationId": "conversation-1"
+        }
+      }
+    },
+    {
+      "name": "sourceWithProgress",
+      "schema": "Source",
+      "value": {
+        "id": "notes",
+        "name": "Notes",
+        "pluginId": "local-folders",
+        "profile": "local",
+        "enabled": true,
+        "config": {
+          "paths": [
+            "/tmp/notes"
+          ]
+        },
+        "credentialRef": null,
+        "syncIntervalMs": 900000,
+        "policy": {
+          "cloudContext": false,
+          "spotlight": false
+        },
+        "state": "ready",
+        "records": 1,
+        "error": null,
+        "progress": {
+          "stage": "fetching",
+          "completed": 620,
+          "total": 17680,
+          "unit": "records",
+          "cached": 0,
+          "updatedAt": "2026-11-07T21:29:03Z"
+        }
+      }
+    }
+  ]
+}

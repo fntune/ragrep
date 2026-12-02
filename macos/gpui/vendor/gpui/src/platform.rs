@@ -1,3 +1,5 @@
+// Modified by fntune from GPUI 0.2.2 (Apache-2.0). Add the platform callback for window invalidation.
+
 mod app_menu;
 mod keyboard;
 mod keystroke;

@@ -24,9 +24,9 @@ def event(kind, sequence, data=None):
 
 class ClientTests(unittest.IsolatedAsyncioTestCase):
     async def test_shared_contract_fixtures(self):
-        sdk = Path(__file__).resolve().parents[2]
-        fixture = json.loads((sdk / "fixtures/v1.json").read_text())
-        schema = json.loads((sdk.parent / "docs/contracts/knowledge-service-v1.schema.json").read_text())
+        repo = Path(__file__).resolve().parents[3]
+        fixture = json.loads((repo / "rust/tests/fixtures/knowledge-service-v1.json").read_text())
+        schema = json.loads((repo / "docs/contracts/knowledge-service-v1.schema.json").read_text())
         self.assertEqual(fixture["protocolVersion"], 1)
         for case in fixture["cases"]:
             Draft202012Validator({**schema, "$ref": f"#/$defs/{case['schema']}"}).validate(case["value"])

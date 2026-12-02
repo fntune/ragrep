@@ -1,3 +1,5 @@
+// Modified by fntune from GPUI 0.2.2 (Apache-2.0). Use the default invalidation flag for Windows frame requests.
+
 use std::rc::Rc;
 
 use ::util::ResultExt;

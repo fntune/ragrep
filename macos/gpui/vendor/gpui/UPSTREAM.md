@@ -13,3 +13,5 @@ If a presentation holds the queue for 250 ms, the renderer replaces its accounti
 When both presentation slots are busy, a deferred input keeps its priority.
 The first callback that releases a slot schedules a main-thread retry. The
 display link can still service the request if it runs first.
+
+The platform interface adds a callback for window invalidation. The Windows and X11 frame requests use the default value for the new flag. Each modified upstream file identifies the change at its start.

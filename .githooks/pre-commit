@@ -1,15 +1,18 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if git diff --cached --name-only --diff-filter=ACM \
-    | grep -qE '\.rs$|(^|/)Cargo\.(toml|lock)$'; then
-  if ! cargo fmt --manifest-path rust/Cargo.toml --check; then
-    {
-      echo
-      echo "rustfmt found unformatted code."
-      echo "  Fix it with:  cargo fmt --manifest-path rust/Cargo.toml"
-      echo "  then re-stage and commit. To bypass once: git commit --no-verify"
-    } >&2
-    exit 1
+check_format() {
+  local manifest="$1"
+  if ! cargo fmt --manifest-path "$manifest" --all --check; then
+    echo "Format the changed workspace with cargo fmt --manifest-path $manifest --all, then stage the changes." >&2
+    return 1
   fi
+}
+
+staged="$(git diff --cached --name-only --diff-filter=ACMR)"
+if grep -Eq '^rust/.*(\.rs|Cargo\.(toml|lock))$' <<<"$staged"; then
+  check_format rust/Cargo.toml
+fi
+if grep -Eq '^macos/gpui/.*(\.rs|Cargo\.(toml|lock))$' <<<"$staged"; then
+  check_format macos/gpui/Cargo.toml
 fi

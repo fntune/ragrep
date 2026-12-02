@@ -1,12 +1,16 @@
 [package]
 name = "ragrep"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 rust-version = "1.97.1"
 description = "Hybrid-retrieval engine over named knowledge indexes"
 license = "MIT"
 authors = ["fntune <hello@fntune.com>"]
 repository = "https://github.com/fntune/ragrep"
+homepage = "https://ragrep.cc"
+documentation = "https://github.com/fntune/ragrep/blob/main/docs/REFERENCE.md"
+keywords = ["search", "retrieval", "bm25", "hnsw", "embeddings"]
+categories = ["text-processing", "command-line-utilities"]
 readme = "../README.md"
 
 [workspace]
@@ -21,7 +25,7 @@ name = "ragrep"
 path = "src/main.rs"
 
 [dependencies]
-ragrep-engine = { path = "engine" }
+ragrep-engine = { path = "engine", version = "0.1.0" }
 
 # core data + math
 libc = "0.2"

@@ -36,7 +36,7 @@ This Code of Conduct applies within all community spaces, and also applies when 
 
 ## Enforcement
 
-Instances of abusive, harassing, or otherwise unacceptable behavior may be reported to the community leaders responsible for enforcement at a private report through GitHub at <https://github.com/fntune/ragrep/security/advisories/new> (put "Code of conduct" in the title). All complaints will be reviewed and investigated promptly and fairly.
+To report abusive, harassing, or otherwise unacceptable behavior, email the community leaders at <hello@fntune.com> with “Code of conduct” in the subject. The community leaders will review and investigate each report promptly and fairly.
 
 All community leaders are obligated to respect the privacy and security of the reporter of any incident.
 
