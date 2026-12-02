@@ -74,20 +74,6 @@ jobs:
           workspaces: rust
       - run: cargo check --locked -p ragrep-engine --target aarch64-apple-ios
 
-  macos-app:
-    # Test the desktop app on macOS 27 with Xcode 27 and Apple Silicon.
-    runs-on: xcode-27
-    defaults:
-      run:
-        working-directory: macos/gpui
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          workspaces: macos/gpui
-      - run: cargo fmt --check
-      - run: cargo test --locked
-
   knowledge-clients:
     name: source and SDK contracts
     runs-on: ubuntu-latest
@@ -174,7 +160,8 @@ jobs:
           - target: aarch64-unknown-linux-gnu
             os: ubuntu-24.04-arm
           - target: aarch64-apple-darwin
-            os: macos-latest
+            os: xcode-27
+            desktop_workspace: macos/gpui
     env:
       TARGET: ${{ matrix.target }}
     steps:
@@ -185,8 +172,16 @@ jobs:
           path: ui/dist
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          workspaces: rust
+          workspaces: |
+            rust
+            ${{ matrix.desktop_workspace }}
           key: ${{ matrix.target }}
+      - name: Check formatting and test the macOS app and host
+        if: runner.os == 'macOS'
+        working-directory: macos/gpui
+        run: |
+          cargo fmt --check
+          cargo test --locked
       - run: cargo build --locked --release --target "$TARGET" --bin ragrep
       - name: Verify and package the native binary
         run: |
@@ -212,7 +207,7 @@ jobs:
   release:
     name: publish release artifacts
     if: startsWith(github.ref, 'refs/tags/')
-    needs: [clippy, test, local-embeddings, msrv, ios-engine, macos-app, knowledge-clients, ui, docker, build]
+    needs: [clippy, test, local-embeddings, msrv, ios-engine, knowledge-clients, ui, docker, build]
     runs-on: ubuntu-latest
     defaults:
       run:
