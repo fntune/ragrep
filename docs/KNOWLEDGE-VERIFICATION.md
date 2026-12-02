@@ -8,6 +8,9 @@ SDK suites validate shared schema fixtures and accept older responses that
 omit search timings. Source-plugin tests use temporary data and fixture API
 responses.
 
+The managed Chrome source test also uses Node from `PATH`. It runs the bundled
+bookmark adapter against temporary profiles through the service and its worker.
+
 Run from the repository root:
 
 ```sh

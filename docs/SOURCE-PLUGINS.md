@@ -18,7 +18,7 @@ Source packages contain `plugin.json` and an executable inside the package direc
 }
 ```
 
-`runtime` is `node` or `native`. `RAGREP_NODE_PATH` overrides the Node executable. The host validates the protocol version and confines the entrypoint to the package. Node packages supply their own dependencies. Source processes inherit a restricted environment that excludes embedding provider credentials.
+`runtime` is `node` or `native`. `RAGREP_NODE_PATH` overrides the Node executable. The host validates the protocol version and confines the entrypoint to the package. Node packages supply their own dependencies. Source processes inherit a restricted environment that excludes embedding provider credentials. The knowledge service passes the Chrome profile path variables `CHROME_USER_DATA_DIR`, `CHROME_CONFIG_HOME`, `XDG_CONFIG_HOME`, and `LOCALAPPDATA` to its managed workers. The source host passes these variables only to the `chrome-bookmarks` plugin.
 
 ## JSON-RPC over stdio
 
@@ -41,7 +41,8 @@ On a final complete inventory, also return `discoveredIds` containing every reta
 
 ## Authenticated source API
 
-All source-management endpoints require bearer authentication. Set `RAGREP_AUTH_TOKEN`. Paths:
+The server allows source management in open mode. Set `RAGREP_AUTH_TOKEN` to
+require a bearer token. In tenant-key mode, use a key with `operator = true`.
 
 | Endpoint | Behavior |
 |---|---|

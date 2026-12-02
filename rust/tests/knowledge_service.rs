@@ -25,6 +25,27 @@ impl Service {
         platform_socket: Option<&std::path::Path>,
     ) -> Self {
         let mut command = tokio::process::Command::new(env!("CARGO_BIN_EXE_ragrep"));
+        command.stderr(match log {
+            Some(path) => Stdio::from(std::fs::File::create(path).unwrap()),
+            None => Stdio::null(),
+        });
+        if log.is_some() {
+            command
+                .env("RUST_LOG", "trace")
+                .env("RAGREP_MODEL_TEST_CREDENTIAL", MODEL_TEST_CREDENTIAL);
+        }
+        if let Some(socket) = platform_socket {
+            command
+                .env("RAGREP_PLATFORM_SOCKET", socket)
+                .env("RAGREP_PLATFORM_TOKEN", "platform-fixture");
+        }
+        Self::start_with_command(root, command).await
+    }
+
+    async fn start_with_command(
+        root: &std::path::Path,
+        mut command: tokio::process::Command,
+    ) -> Self {
         command
             .args([
                 "service",
@@ -39,21 +60,7 @@ impl Service {
             .env("RAGREP_NO_DOTENV", "1")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
-            .stderr(match log {
-                Some(path) => Stdio::from(std::fs::File::create(path).unwrap()),
-                None => Stdio::null(),
-            })
             .kill_on_drop(true);
-        if log.is_some() {
-            command
-                .env("RUST_LOG", "trace")
-                .env("RAGREP_MODEL_TEST_CREDENTIAL", MODEL_TEST_CREDENTIAL);
-        }
-        if let Some(socket) = platform_socket {
-            command
-                .env("RAGREP_PLATFORM_SOCKET", socket)
-                .env("RAGREP_PLATFORM_TOKEN", "platform-fixture");
-        }
         let mut child = command.spawn().unwrap();
         let input = child.stdin.take();
         let mut reader = BufReader::new(child.stdout.take().unwrap());
@@ -106,6 +113,146 @@ impl Service {
             .unwrap()
             .unwrap();
     }
+}
+
+#[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
+#[tokio::test]
+async fn managed_chrome_source_uses_profile_paths_without_widening_other_plugin_environments() {
+    use std::{fs, path::Path, time::Duration};
+
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let plugin_root = root.join("plugins");
+    let home = root.join("home");
+    let paths = std::collections::BTreeMap::from([
+        ("CHROME_USER_DATA_DIR", root.join("Chrome user data")),
+        ("CHROME_CONFIG_HOME", root.join("Chrome config")),
+        ("XDG_CONFIG_HOME", root.join("XDG config")),
+        ("LOCALAPPDATA", root.join("Local app data")),
+    ]);
+    let default_profile = if cfg!(target_os = "linux") {
+        root.join("Chrome user data/Default")
+    } else if cfg!(target_os = "windows") {
+        root.join("Local app data/Google/Chrome/User Data/Default")
+    } else {
+        home.join("Library/Application Support/Google/Chrome/Default")
+    };
+    let explicit_profile = root.join("Explicit profile");
+    for (profile, title) in [
+        (&default_profile, "defaultbookmark"),
+        (&explicit_profile, "explicitbookmark"),
+    ] {
+        fs::create_dir_all(profile).unwrap();
+        fs::write(
+            profile.join("Bookmarks"),
+            json!({"roots":{"bar":{"children":[{
+                "type":"url","id":"1","name":title,"url":"https://fixture.invalid/"
+            }]}}})
+            .to_string(),
+        )
+        .unwrap();
+    }
+
+    // Check the process environment before running the bundled adapter.
+    let bundled = Path::new(env!("CARGO_MANIFEST_DIR")).join("../plugins");
+    let sdk = reqwest::Url::from_file_path(bundled.join("sdk/index.mjs")).unwrap();
+    let adapter = reqwest::Url::from_file_path(bundled.join("chrome-bookmarks/main.mjs")).unwrap();
+    let manifest: Value =
+        serde_json::from_slice(&fs::read(bundled.join("chrome-bookmarks/plugin.json")).unwrap())
+            .unwrap();
+    let expected_paths = serde_json::to_string(&paths).unwrap();
+    for id in ["chrome-bookmarks", "unrelated-fixture"] {
+        let package = plugin_root.join(id);
+        fs::create_dir_all(&package).unwrap();
+        let mut manifest = manifest.clone();
+        manifest["id"] = json!(id);
+        fs::write(package.join("plugin.json"), manifest.to_string()).unwrap();
+        let entrypoint = format!(
+            r#"import assert from "node:assert/strict";
+import {{ main }} from "{sdk}";
+import {{ ChromeBookmarksSource }} from "{adapter}";
+for (const [key, value] of Object.entries({expected_paths})) {{
+  assert.equal(process.env[key], {is_chrome} ? value : undefined, key);
+}}
+for (const key of ["RAGREP_SERVICE_TOKEN", "RAGREP_AUTH_TOKEN", "OPENAI_API_KEY",
+  "RAGREP_CREDENTIAL_BROKER_TOKEN", "RAGREP_TEST_UNRELATED_ENV"]) {{
+  assert.equal(process.env[key], undefined, key);
+}}
+main(import.meta.url, new ChromeBookmarksSource());
+"#,
+            is_chrome = id == "chrome-bookmarks"
+        );
+        fs::write(package.join("main.mjs"), entrypoint).unwrap();
+    }
+
+    let mut command = tokio::process::Command::new(env!("CARGO_BIN_EXE_ragrep"));
+    command
+        .env("HOME", home)
+        .env("RAGREP_PLUGINS_DIR", plugin_root)
+        .env("OPENAI_API_KEY", "embedding-credential-fixture")
+        .env("RAGREP_TEST_UNRELATED_ENV", "unrelated-fixture")
+        .env_remove("RAGREP_NODE_PATH")
+        .envs(paths)
+        .stderr(Stdio::null());
+    let service = Service::start_with_command(&root.join("service"), command).await;
+    let (status, mut settings) = service.call("GET", "/v1/settings", Value::Null).await;
+    assert_eq!(status, 200);
+    settings["localEmbedding"] = json!({"provider":"hash","modelName":"test"});
+    let (status, body) = service.call("PUT", "/v1/settings", settings).await;
+    assert_eq!(status, 200, "{body}");
+    for (id, plugin, title, profile) in [
+        ("default", "chrome-bookmarks", "defaultbookmark", None),
+        (
+            "explicit",
+            "chrome-bookmarks",
+            "explicitbookmark",
+            Some(&explicit_profile),
+        ),
+        (
+            "unrelated",
+            "unrelated-fixture",
+            "explicitbookmark",
+            Some(&explicit_profile),
+        ),
+    ] {
+        let mut config = json!({"fetchPages":false});
+        if let Some(profile) = profile {
+            config["profiles"] = json!([profile.join("Bookmarks")]);
+        }
+        let route = format!("/v1/sources/{id}");
+        let (status, body) = service
+            .call(
+                "PUT",
+                &route,
+                json!({"name":id,"pluginId":plugin,"config":config}),
+            )
+            .await;
+        assert_eq!(status, 200, "{body}");
+        tokio::time::timeout(Duration::from_secs(10), async {
+            loop {
+                let (status, source) = service.call("GET", &route, Value::Null).await;
+                assert_eq!(status, 200, "{source}");
+                assert_ne!(source["state"], "failed", "{source}");
+                if source["state"] == "ready" {
+                    assert_eq!(source["records"], 1, "{source}");
+                    return;
+                }
+                tokio::time::sleep(Duration::from_millis(100)).await;
+            }
+        })
+        .await
+        .unwrap_or_else(|_| panic!("bookmark from source {id} did not publish"));
+        let (status, page) = service
+            .call(
+                "POST",
+                "/v1/search",
+                json!({"query":title,"mode":"lexical","sourceIds":[id]}),
+            )
+            .await;
+        assert_eq!(status, 200, "{page}");
+        assert_eq!(page["results"][0]["title"], title, "{page}");
+    }
+    service.stop().await;
 }
 
 #[tokio::test]

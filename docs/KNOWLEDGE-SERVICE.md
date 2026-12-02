@@ -15,7 +15,8 @@ owner-only local discovery file. Engine workers have separate ephemeral tokens.
 Engine workers are this executable unless `--engine-binary PATH` names another
 one. At startup the service runs `PATH serve --worker-protocol` with the same
 permitted environment as a worker (`PATH`, `HOME`, temporary directories,
-`LANG`, certificate paths, `RAGREP_NODE_PATH` and model caches) and a 10-second
+`LANG`, certificate paths, `RAGREP_NODE_PATH`, model caches, and the
+[Chrome profile paths](SOURCE-PLUGINS.md)) and a 10-second
 deadline. The service requires worker protocol 3. It exits with an error if
 the probe reports a different version, including protocol 2, or takes too long.
 If a worker reports a different version in its readiness line, the service

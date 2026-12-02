@@ -5,6 +5,7 @@ use super::{
     types::EmbeddingSettings,
 };
 use crate::serve::search::search_work_permits;
+use crate::source::process::CHROME_PROFILE_ENVIRONMENT;
 use serde_json::{json, Value};
 use std::{
     collections::BTreeMap,
@@ -101,7 +102,10 @@ fn worker_command(binary: &Path) -> tokio::process::Command {
         .env_clear()
         .env("RAGREP_NO_DOTENV", "1")
         .kill_on_drop(true);
-    for name in WORKER_ENVIRONMENT {
+    for name in WORKER_ENVIRONMENT
+        .into_iter()
+        .chain(CHROME_PROFILE_ENVIRONMENT.iter().copied())
+    {
         if let Some(value) = std::env::var_os(name) {
             command.env(name, value);
         }
