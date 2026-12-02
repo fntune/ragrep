@@ -12,7 +12,9 @@ cargo build --manifest-path rust/Cargo.toml --release --bin ragrep
 ./rust/target/release/ragrep --help
 ```
 
-For provider work, copy `.env.example` to `.env` and set the keys for the providers you use.
+For provider work, copy `.env.example` to `.env`. Uncomment and set the keys for the providers you use.
+To require bearer authentication, generate a token with `openssl rand -hex 32` and set
+`RAGREP_AUTH_TOKEN` to that value in the server's `.env` and in the client environment.
 
 ## Run the checks
 

@@ -139,13 +139,53 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: docker build --tag ragrep:ci .
-      - name: Check the sample index in the running container
+      - name: Check the sample index and mounted Git source
+        shell: bash
         run: |
-          id=$(docker run -d -p 127.0.0.1::8080 ragrep:ci)
-          trap 'docker rm -f "$id"' EXIT
+          umask 022
+          fixture=$(mktemp -d)
+          id=
+          trap 'if [[ -n "$id" ]]; then docker rm -f "$id"; fi; rm -rf "$fixture"' EXIT
+          mkdir -m 755 "$fixture/repo"
+          git -C "$fixture/repo" init -q
+          printf 'ignored.py\n' > "$fixture/repo/.gitignore"
+          printf 'fn main() {}\n' > "$fixture/repo/main.rs"
+          printf 'value = 1\n' > "$fixture/repo/untracked.py"
+          printf 'ignored = True\n' > "$fixture/repo/ignored.py"
+          git -C "$fixture/repo" add -- .gitignore main.rs
+          git config --file "$fixture/gitconfig" --add safe.directory /mnt/code
+
+          token=ragrep-docker-ci
+          id=$(docker run -d -p 127.0.0.1::8080 -e RAGREP_AUTH_TOKEN="$token" \
+            --mount "type=bind,source=$fixture/repo,target=/mnt/code,readonly" \
+            --mount "type=bind,source=$fixture/gitconfig,target=/home/ragrep/.gitconfig,readonly" \
+            ragrep:ci)
           docker exec "$id" test -s /usr/local/share/ragrep/LICENSE
+          uid=$(docker exec "$id" id -u)
+          test "$uid" -eq 10001
+          test "$uid" -ne "$(docker exec "$id" stat -c %u /mnt/code)"
           address=$(docker port "$id" 8080/tcp)
-          curl --fail --retry 10 --retry-connrefused --retry-delay 1 "http://$address/ready/loaded"
+          base="http://$address"
+          curl --fail --retry 10 --retry-connrefused --retry-delay 1 "$base/ready/loaded"
+
+          source_url="$base/knowledge/sources/docker-code"
+          auth="Authorization: Bearer $token"
+          curl --fail-with-body --silent --show-error --max-time 5 -H "$auth" \
+            -H 'Content-Type: application/json' -X PUT "$source_url/configuration" \
+            --data '{"pluginPath":"/usr/local/share/ragrep/plugins/local-folders","indexId":"handbook","enabled":true,"config":{"paths":["/mnt/code"],"mode":"code"}}'
+          for _ in {1..40}; do
+            status=$(curl --fail-with-body --silent --show-error --max-time 5 -H "$auth" "$source_url")
+            source_state=$(jq -er '.source.state' <<< "$status")
+            case $source_state in
+              ready|failed|unsupported) break ;;
+            esac
+            sleep 0.5
+          done
+          jq -e '.source | select(.state == "ready" and .records == 2)' <<< "$status" || { echo "$status" >&2; exit 1; }
+          published=$(curl --fail-with-body --silent --show-error --max-time 5 -H "$auth" \
+            "$base/knowledge/published-records/handbook?source_id=docker-code")
+          jq -e '[.records[].metadata | [.relative_path, .source_kind]] | sort == [["main.rs", "code"], ["untracked.py", "code"]]' \
+            <<< "$published" || { echo "$published" >&2; exit 1; }
 
   build:
     name: build (${{ matrix.target }})

@@ -36,7 +36,7 @@ This Code of Conduct applies within all community spaces, and also applies when 
 
 ## Enforcement
 
-To report abusive, harassing, or otherwise unacceptable behavior, email the community leaders at <hello@fntune.com> with “Code of conduct” in the subject. The community leaders will review and investigate each report promptly and fairly.
+To report abusive, harassing, or otherwise unacceptable behavior, email the community leaders at <hi@fntune.ai> with “Code of conduct” in the subject. The community leaders will review and investigate each report promptly and fairly.
 
 All community leaders are obligated to respect the privacy and security of the reporter of any incident.
 

@@ -4,7 +4,7 @@
 
 Please report vulnerabilities privately through GitHub's
 [private vulnerability reporting](https://github.com/fntune/ragrep/security/advisories/new)
-or email <hello@fntune.com> with “Ragrep security” in the subject. Include the
+or email <hi@fntune.ai> with “Ragrep security” in the subject. Include the
 affected version or commit, the impact, and enough detail to locate the defect.
 Keep credentials and personal records out of the report.
 

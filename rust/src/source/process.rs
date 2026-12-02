@@ -9,6 +9,12 @@ use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::process::{Child, ChildStdin, ChildStdout, Command};
 
 const MAX_RESPONSE_BYTES: usize = 16 * 1024 * 1024;
+pub(crate) const CHROME_PROFILE_ENVIRONMENT: &[&str] = &[
+    "CHROME_USER_DATA_DIR",
+    "CHROME_CONFIG_HOME",
+    "XDG_CONFIG_HOME",
+    "LOCALAPPDATA",
+];
 
 #[derive(Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -167,6 +173,11 @@ impl Process {
             Command::new(entrypoint)
         };
         command.args(&manifest.args).env_clear();
+        let chrome_profile_environment = if manifest.id == "chrome-bookmarks" {
+            CHROME_PROFILE_ENVIRONMENT
+        } else {
+            &[]
+        };
         for key in [
             "PATH",
             "HOME",
@@ -178,7 +189,10 @@ impl Process {
             "SSL_CERT_FILE",
             "SSL_CERT_DIR",
             "SystemRoot",
-        ] {
+        ]
+        .into_iter()
+        .chain(chrome_profile_environment.iter().copied())
+        {
             if let Some(value) = std::env::var_os(key) {
                 command.env(key, value);
             }

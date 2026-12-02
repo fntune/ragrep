@@ -48,6 +48,9 @@ test("Chrome resolves the default stable profile for each desktop platform", () 
   assert.equal(defaultChromeProfile("darwin", "/Users/test", {}), "/Users/test/Library/Application Support/Google/Chrome/Default");
   assert.equal(defaultChromeProfile("linux", "/home/test", {}), "/home/test/.config/google-chrome/Default");
   assert.equal(defaultChromeProfile("linux", "/home/test", { XDG_CONFIG_HOME: "/config" }), "/config/google-chrome/Default");
+  const configHomes = { CHROME_CONFIG_HOME: "/chrome-config", XDG_CONFIG_HOME: "/config" };
+  assert.equal(defaultChromeProfile("linux", "/home/test", configHomes), "/chrome-config/google-chrome/Default");
+  assert.equal(defaultChromeProfile("linux", "/home/test", { ...configHomes, CHROME_USER_DATA_DIR: "/chrome-data" }), "/chrome-data/Default");
   assert.equal(defaultChromeProfile("win32", "C:\\Users\\test", { LOCALAPPDATA: "D:\\local" }), "D:\\local\\Google\\Chrome\\User Data\\Default");
   assert.equal(defaultChromeProfile("win32", "C:\\Users\\test", {}), "C:\\Users\\test\\AppData\\Local\\Google\\Chrome\\User Data\\Default");
 });
