@@ -433,9 +433,7 @@ impl Embedder {
         if let Some(check) = &self.send_check {
             check(&mut attempt).map_err(SendRefused::new)?;
         }
-        let response = client
-            .execute(request)
-            .with_context(context)?;
+        let response = client.execute(request).with_context(context)?;
         let status = response.status();
         if !status.is_success() {
             let body = response.text().unwrap_or_default();
@@ -866,7 +864,10 @@ mod tests {
             }))
             .unwrap();
 
-        assert_eq!(embedder.embed_queries(&["t0", "t1"], 2).unwrap(), [unit(0), unit(1)]);
+        assert_eq!(
+            embedder.embed_queries(&["t0", "t1"], 2).unwrap(),
+            [unit(0), unit(1)]
+        );
         assert_eq!(calls(&server), [batch(2)]);
     }
 
@@ -887,7 +888,10 @@ mod tests {
             let held = Arc::clone(&held);
             move || {
                 *held.lock().unwrap() = Some(matches!(
-                    released.lock().unwrap().recv_timeout(Duration::from_millis(300)),
+                    released
+                        .lock()
+                        .unwrap()
+                        .recv_timeout(Duration::from_millis(300)),
                     Err(std::sync::mpsc::RecvTimeoutError::Timeout)
                 ));
             }

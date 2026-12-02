@@ -328,9 +328,8 @@ pub fn run<T: Sync>(
             Ok(()) => "checkpoint saved".to_owned(),
             Err(error) => format!("checkpoint write failed: {error:#}"),
         };
-        return Err(error).with_context(|| {
-            format!("embed failed at {}/{} ({checkpoint})", all.len(), total)
-        });
+        return Err(error)
+            .with_context(|| format!("embed failed at {}/{} ({checkpoint})", all.len(), total));
     }
 
     // Success: drop the checkpoint.

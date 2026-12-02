@@ -1,3 +1,5 @@
+// Modified by fntune from GPUI 0.2.2 (Apache-2.0). Request a frame when the window becomes dirty.
+
 #[cfg(any(feature = "inspector", debug_assertions))]
 use crate::Inspector;
 use crate::{

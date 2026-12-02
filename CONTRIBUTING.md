@@ -1,6 +1,7 @@
 # Contributing to ragrep
 
-Open an issue before you start a large change. See the [roadmap](docs/ROADMAP.md) for planned work.
+Open an issue before you start a large change. See the [roadmap](docs/ROADMAP.md)
+for planned work. The [code of conduct](CODE_OF_CONDUCT.md) applies to contributors.
 
 ## Setup
 
@@ -20,12 +21,24 @@ make check
 make test
 
 # direct commands
-cargo fmt --manifest-path rust/Cargo.toml --check
-cargo clippy --manifest-path rust/Cargo.toml --all-targets --no-deps
-cargo test --manifest-path rust/Cargo.toml
+cargo fmt --manifest-path rust/Cargo.toml --all --check
+cargo clippy --manifest-path rust/Cargo.toml --workspace --all-targets --no-deps -- -D warnings
+cargo test --manifest-path rust/Cargo.toml --workspace --locked
 ```
 
 `make hooks` installs the pre-commit check for Rust formatting.
+
+Run the checks for each component you change from the repository root.
+
+| Component | Checks |
+|---|---|
+| Web console | `npm ci --prefix ui`, then `npm run typecheck --prefix ui` and `npm run build --prefix ui`. |
+| Source plugins | `node --test plugins/sdk/sources.test.mjs plugins/aietalks/main.test.mjs`. |
+| TypeScript SDK | `npm ci --prefix sdk/typescript`, then `npm test --prefix sdk/typescript`. |
+| Python SDK | In a Python 3.11+ virtual environment, run `python3 -m pip install './sdk/python[test]'` and `python3 -m unittest discover -s sdk/python/tests`. |
+| Raycast | Build the TypeScript SDK, then run `npm ci --prefix integrations/raycast`, `npm test --prefix integrations/raycast` and `npm run build --prefix integrations/raycast`. |
+| macOS app and host | On macOS, run `./script/build_and_run.sh --test`. See [build requirements](macos/README.md). |
+| CLI, server or demo | Run `make demo-smoke` to ingest the handbook and search it over HTTP. |
 
 If a change can affect latency, run `make bench-latency` before and after and put both results in the PR.
 
@@ -44,14 +57,20 @@ If a change can affect latency, run `make bench-latency` before and after and pu
 rust/src/
   cli/          clap subcommands and terminal output
   serve/        axum HTTP server
+  service/      personal knowledge service and versioned API
+  source/       source plugin host
   config.rs     config loading and .env discovery
 rust/engine/src/
   ingest/       records -> normalize -> chunk -> embed -> store
   query/        grep, semantic, hybrid retrieval
   index/        mmap vector search, chunks, BM25 storage
 docs/           operations, benchmarks, decisions and roadmap
-scripts/        offline latency benchmark and README image renderer
+script/         app build, packaging and client verification
+scripts/        benchmarks, CLI demo and README image renderer
 plugins/        source packages and shared SDK
+macos/          native desktop app, host and Shortcuts extension
+sdk/            TypeScript and Python clients
+integrations/   Raycast extension and agent integrations
 ui/             retrieval console SPA (Vite + React; embedded and served at /)
 ```
 

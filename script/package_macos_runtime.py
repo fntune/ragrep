@@ -2,6 +2,7 @@
 """Bundle Mach-O executables with their non-system dynamic libraries."""
 import argparse
 import hashlib
+import logging
 import os
 import shutil
 import subprocess
@@ -16,7 +17,42 @@ def system_library(path: str) -> bool:
     return path.startswith(("/System/Library/", "/usr/lib/"))
 
 
-def bundle(destination: Path, executables: list[tuple[Path, str]]) -> None:
+def copy_notices(source: Path, node: Path, destination: Path) -> bool:
+    """Copy the notices from the distribution that supplied a runtime binary."""
+    override = os.environ.get("RAGREP_RUNTIME_NOTICES")
+    root = Path(override) / source.name if override else None
+    if root and root.is_dir():
+        label = source.name
+    else:
+        root = next((p for p in source.parents if p.parent.parent.name == "Cellar"), None)
+        if root is not None:
+            label = f"{root.parent.name}-{root.name}"
+        elif source == node and source.parent.name == "bin":
+            root = source.parent.parent
+            label = "node"
+        else:
+            return False
+
+    target = destination / label
+    if target.is_dir():
+        return True
+    notices = [p for p in root.iterdir() if p.is_file() and p.name.upper().startswith(
+        ("LICENSE", "LICENCE", "COPYING", "COPYRIGHT", "NOTICE", "AUTHORS")
+    )]
+    # The Homebrew SQLite package carries its public-domain dedication in its C header.
+    if not notices and root.parent.name == "sqlite" and source.name.startswith("libsqlite3."):
+        header = root / "include" / "sqlite3.h"
+        if header.is_file():
+            notices = [header]
+    if not notices:
+        return False
+    target.mkdir(parents=True)
+    for notice in notices:
+        shutil.copyfile(notice, target / notice.name)
+    return True
+
+
+def bundle(destination: Path, ragrep: Path, node: Path) -> None:
     library_dir = destination / "lib"
     if library_dir.exists():
         shutil.rmtree(library_dir)
@@ -65,6 +101,7 @@ def bundle(destination: Path, executables: list[tuple[Path, str]]) -> None:
         subprocess.run(["codesign", "--force", "--sign", "-", str(target)], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
         return target
 
+    executables = [(ragrep, "ragrep"), (node, "node")]
     for source, name in executables:
         source = source.resolve(strict=True)
         copy(source, destination / "bin" / name, source, [])
@@ -73,7 +110,15 @@ def bundle(destination: Path, executables: list[tuple[Path, str]]) -> None:
             dependency = line.strip().split(" (compatibility", 1)[0]
             if not system_library(dependency) and not dependency.startswith("@loader_path/"):
                 raise RuntimeError(f"Unbundled runtime dependency in {target}: {dependency}")
-    print(f"Bundled {len(executables)} executables and {len(copied) - len(executables)} dynamic libraries.")
+    notices = destination / "ThirdPartyNotices"
+    missing = [source.name for source in copied if source != ragrep.resolve()
+               and not copy_notices(source, node.resolve(), notices)]
+    if missing:
+        message = "Missing runtime notices for " + ", ".join(sorted(missing))
+        if os.environ.get("RAGREP_REQUIRE_RUNTIME_NOTICES") == "1":
+            raise RuntimeError(message)
+        logging.warning(message)
+    logging.info("Bundled %s executables and %s dynamic libraries.", len(executables), len(copied) - len(executables))
 
 
 if __name__ == "__main__":
@@ -82,4 +127,5 @@ if __name__ == "__main__":
     parser.add_argument("--ragrep", required=True, type=Path)
     parser.add_argument("--node", required=True, type=Path)
     args = parser.parse_args()
-    bundle(args.destination, [(args.ragrep, "ragrep"), (args.node, "node")])
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
+    bundle(args.destination, args.ragrep, args.node)

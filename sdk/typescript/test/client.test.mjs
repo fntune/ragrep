@@ -9,7 +9,7 @@ const json = (body, status = 200) => new Response(JSON.stringify(body), { status
 const event = (type, sequence, data = {}) => ({ operationId: "op", sequence, type, data });
 
 test("shared v1 fixtures conform to the versioned wire schema and SDK responses", async () => {
-  const fixture = JSON.parse(await readFile(new URL("../../fixtures/v1.json", import.meta.url), "utf8"));
+  const fixture = JSON.parse(await readFile(new URL("../../../rust/tests/fixtures/knowledge-service-v1.json", import.meta.url), "utf8"));
   const schema = JSON.parse(await readFile(new URL("../../../docs/contracts/knowledge-service-v1.schema.json", import.meta.url), "utf8"));
   const ajv = new Ajv2020({ strict: false }); ajv.addSchema(schema);
   assert.equal(fixture.protocolVersion, 1);

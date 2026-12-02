@@ -398,7 +398,9 @@ mod tests {
             .unwrap();
         assert_eq!(
             texts,
-            embedder.embed_documents(&["profile flow"], 8, None).unwrap()
+            embedder
+                .embed_documents(&["profile flow"], 8, None)
+                .unwrap()
         );
 
         let image = Input::image("", "image/png", b"png");

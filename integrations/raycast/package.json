@@ -19,5 +19,5 @@
   ],
   "dependencies": { "@ragrep/client": "file:../../sdk/typescript", "@raycast/api": "^1.100.0", "react": "^19.0.0" },
   "devDependencies": { "@types/node": "^22.10.0", "@types/react": "^19.0.0", "typescript": "^5.7.3" },
-  "scripts": { "build": "ray build", "dev": "ray develop", "typecheck": "tsc --noEmit" }
+  "scripts": { "test": "node --experimental-strip-types --test test/markdown.test.ts", "build": "ray build", "dev": "ray develop", "typecheck": "tsc --noEmit" }
 }

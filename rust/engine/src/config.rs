@@ -19,7 +19,8 @@ pub struct Config {
     pub reranker: RerankerConfig,
     #[serde(default)]
     pub retrieval: RetrievalConfig,
-    #[serde(default)]
+    /// Read the old configuration table for compatibility with existing installations.
+    #[serde(default, skip_serializing)]
     pub generation: GenerationConfig,
     #[serde(default, rename = "index")]
     pub indexes: Vec<IndexConfig>,

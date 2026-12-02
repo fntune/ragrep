@@ -7,6 +7,12 @@ description = "Ragrep hybrid-retrieval engine: ingest, index, and search over na
 license = "MIT"
 authors = ["fntune <hello@fntune.com>"]
 repository = "https://github.com/fntune/ragrep"
+homepage = "https://ragrep.cc"
+documentation = "https://github.com/fntune/ragrep/blob/main/docs/ENGINE.md"
+keywords = ["search", "retrieval", "bm25", "hnsw", "embeddings"]
+categories = ["text-processing", "algorithms"]
+
+readme = "README.md"
 
 [dependencies]
 memmap2 = "0.9"

@@ -1,3 +1,5 @@
+#![doc = include_str!("../README.md")]
+
 pub mod config;
 pub mod embed;
 pub mod http;
@@ -457,9 +459,15 @@ mod tests {
     fn send_refusal_does_not_trip_the_query_breaker_or_consume_its_probe() {
         struct RefusingEmbedder;
         impl Embedder for RefusingEmbedder {
-            fn provider(&self) -> &str { "fake" }
-            fn model(&self) -> &str { "fake" }
-            fn dim(&self) -> usize { 2 }
+            fn provider(&self) -> &str {
+                "fake"
+            }
+            fn model(&self) -> &str {
+                "fake"
+            }
+            fn dim(&self) -> usize {
+                2
+            }
             fn embed_query(&self, query: &str) -> Result<Vec<f32>> {
                 match query {
                     "refused" => Err(embed::gemini::test_refusal()),
@@ -483,14 +491,20 @@ mod tests {
             ..test_engine()
         };
         for _ in 0..5 {
-            assert!(engine.embed_query("refused").unwrap_err().is::<embed::gemini::SendRefused>());
+            assert!(engine
+                .embed_query("refused")
+                .unwrap_err()
+                .is::<embed::gemini::SendRefused>());
         }
         assert_eq!(engine.breaker.state(), embed::breaker::BreakerState::Closed);
         assert_eq!(engine.embed_query("allowed").unwrap(), [1.0, 0.0]);
 
         assert!(engine.embed_query("outage").is_err());
         assert_eq!(engine.breaker.state(), embed::breaker::BreakerState::Open);
-        assert!(engine.embed_query("refused").unwrap_err().is::<embed::gemini::SendRefused>());
+        assert!(engine
+            .embed_query("refused")
+            .unwrap_err()
+            .is::<embed::gemini::SendRefused>());
         assert_eq!(engine.breaker.state(), embed::breaker::BreakerState::Open);
         assert_eq!(engine.embed_query("allowed").unwrap(), [1.0, 0.0]);
         assert_eq!(engine.breaker.state(), embed::breaker::BreakerState::Closed);

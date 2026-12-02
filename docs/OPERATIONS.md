@@ -8,7 +8,25 @@ The index directory resolves in this order:
 - Otherwise `config.toml` `[data].index_dir`.
 
 The same resolved path is used by `ingest`, local query commands, `stats`, and
-`serve`.
+`serve`. The sample configuration in the repository uses `data/handbook-index`.
+
+### Upgrade from the v0.1.0 sample configuration
+
+The v0.1.0 repository configuration used Voyage and the `help-*` indexes in
+`data/index`. To keep serving those records, keep your original configuration,
+including local edits, and pass it to both `ragrep serve --config` and
+`ragrep ingest --config`. Run these commands from the directory that contains
+the original relative data paths. If you used the unmodified v0.1.0 sample,
+you can recover it from the release tag:
+
+```sh
+git show v0.1.0:config.toml > config.v0.1.0.toml
+ragrep serve --config config.v0.1.0.toml
+```
+
+Use a separate index directory for the new offline handbook. Unset
+`RAGREP_INDEX_DIR` before trying it if the variable points to an existing
+deployment. An ingest publishes the indexes declared in its configuration.
 
 The index lives on a durable local volume; there is no remote sync. A fresh
 volume with no `CURRENT` starts empty-healthy, and the first `ragrep ingest` (or
@@ -18,7 +36,7 @@ record write) publishes a generation that the server picks up via a local reload
 Runtime layout:
 
 ```text
-data/index/
+data/handbook-index/
   CURRENT
   g/
     <generation>/
@@ -64,6 +82,23 @@ chunk count and generation.
 - Set `RAGREP_API_KEYS_FILE` (a TOML keys file) for per-tenant API keys scoped
   to specific `index_id`s.
 
+Add one table per key. Replace the table name below with the 64 lowercase
+hex digits of the SHA-256 digest of a new secret token. Hash the token bytes
+without a trailing newline. Store only the digest in this file.
+
+```toml
+[keys."<SHA-256 digest in lowercase hex>"]
+name = "handbook-reader"
+allow = [{ index = "handbook" }]
+operator = false
+```
+
+Clients send the original token as a bearer token. The required `name` labels
+the caller. An omitted `allow` grants access to zero indexes. Set `operator`
+to `true` to allow management requests under `/admin`. It defaults to `false`.
+The server reads the file at startup. When both auth settings are present,
+the keys file takes precedence over `RAGREP_AUTH_TOKEN`.
+
 ## Health and observability
 
 - `/live` reports process liveness.
@@ -99,15 +134,18 @@ The Dockerfile builds the Rust binary and runs:
 ragrep serve --host 0.0.0.0 --port 8080
 ```
 
-Mount a durable volume at the configured index directory.
+The container runs as UID 10001. Mount a writable volume at `/app/data` to
+keep records and indexes when the container is replaced. The image includes
+the source plugins and their Node runtime. Docker checks `/live` for process
+health. Use `/ready/loaded` to check whether a populated index can serve traffic.
 
 ## Release artifacts
 
-CI attaches one prebuilt binary to each tagged GitHub Release:
-`ragrep-x86_64-unknown-linux-gnu.tar.gz`, with a `.sha256` checksum.
-
-aarch64 Linux, macOS, and Windows binaries are not built in CI. Build from source
-on those platforms:
+The release workflow builds CLI archives for Linux x86_64, Linux ARM64 and
+Apple Silicon macOS. Each `ragrep-<target>.tar.gz` has a matching `.sha256`
+file. The Linux x86_64 build uses the baseline x86-64 instruction set, so it
+can run on CPUs without AVX2. Use the assets listed on the release you select.
+Build from source on other platforms:
 
 ```bash
 cargo build --manifest-path rust/Cargo.toml --release --bin ragrep
@@ -116,7 +154,10 @@ cargo build --manifest-path rust/Cargo.toml --release --bin ragrep
 ## Running for real traffic
 
 - Serve from read-only replicas (`RAGREP_PROFILE=prod`) and build generations
-  outside the request path. The index is a local volume with no sync protocol,
+  outside the request path. This profile makes HTTP record writes and source
+  changes return 405. Leave the variable unset on a writable server. Run
+  `ragrep ingest` against the index volume and reload the serving process
+  with SIGHUP or `POST /knowledge/reload`. The index is a local volume with no sync protocol,
   so several replicas that each accept writes will drift apart.
 - Route traffic only to replicas where `/ready/loaded` returns `200`. Plain
   `/ready` stays `200` on an empty or degraded process by design.
@@ -132,6 +173,8 @@ cargo build --manifest-path rust/Cargo.toml --release --bin ragrep
   `RAGREP_QUERY_CACHE_SIZE`, `RAGREP_DENSE_SEARCH_CACHE_SIZE`,
   `RAGREP_BM25_SCORE_CACHE_SIZE`, `RAGREP_BM25_TOPK_CACHE_SIZE`,
   `RAGREP_METADATA_CANDIDATE_CACHE_SIZE` and `RAGREP_GREP_RESULT_CACHE_SIZE`.
+  `RAGREP_HNSW_SEARCH_CACHE_SIZE` sets the number of graph search results
+  to cache per HNSW graph (default 1024). Set it to 0 to disable this cache.
 - Set `RAGREP_MAX_INFLIGHT` (default `256`) and `RAGREP_REQUEST_TIMEOUT_MS` from
   your own load test. The default inflight cap is a survival ceiling, not a
   tuned capacity number.

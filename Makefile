@@ -1,15 +1,12 @@
 SHELL := /usr/bin/env bash
--include .env
-export
 .PHONY: help install ingest query stats inspect check hooks test clean serve \
         e2e eval load bench bench-validate quality-gate quality-gate-smoke \
         performance-gate-smoke load-product-smoke demo-smoke build-ui dev \
         perf-venv bench-latency
 
 CONFIG ?= config.toml
-LOG_LEVEL ?= INFO
-INDEX_DIR ?= data/index
-PYTHON ?= python
+PYTHON ?= python3
+export PYTHON
 RAGREP := cargo run --manifest-path rust/Cargo.toml --
 
 help:
@@ -42,14 +39,14 @@ help:
 	@echo "  demo-smoke       Run the live demo ingest/server/API/metrics/dashboard smoke"
 	@echo "  build-ui         Build the dashboard SPA (ui/ -> ui/dist)"
 	@echo "  dev              Run the dashboard Vite dev server (proxies API to :8080)"
-	@echo "  clean            Remove data/index/ directory"
+	@echo "  clean            Remove generated indexes, dashboard files and latency reports"
 	@echo ""
 	@echo "Dashboard:"
 	@echo "  The retrieval console is served by 'ragrep serve' at /. The release"
 	@echo "  binary embeds ui/dist; 'make install' builds it first."
 	@echo ""
 	@echo "Search:"
-	@echo "  ragrep <term> [-n 5] [--index help-articles] [--full]"
+	@echo "  ragrep <term> [-n 5] [--index handbook] [--full]"
 	@echo "  ragrep <term> --server http://localhost:8080"
 
 install: build-ui
@@ -105,8 +102,8 @@ inspect:
 	$(RAGREP) inspect $(MODE) --config $(CONFIG) $(INSPECT_ARGS)
 
 check:
-	cargo fmt --manifest-path rust/Cargo.toml --check
-	cargo clippy --manifest-path rust/Cargo.toml --all-targets --no-deps
+	cargo fmt --manifest-path rust/Cargo.toml --all --check
+	cargo clippy --manifest-path rust/Cargo.toml --locked --workspace --all-targets --no-deps -- -D warnings
 
 hooks:
 	git config core.hooksPath .githooks
@@ -147,7 +144,7 @@ bench:
 BENCH_LATENCY_ARGS ?= --chunks 10000 --dense flat,hnsw --caches off
 bench-latency:
 	cargo build --manifest-path rust/Cargo.toml --release --bin ragrep
-	python3 scripts/bench/latency.py $(BENCH_LATENCY_ARGS)
+	"$(PYTHON)" scripts/bench/latency.py $(BENCH_LATENCY_ARGS)
 
 bench-validate:
 	@datasets="$(BENCH_DATASETS)"; \
@@ -166,8 +163,7 @@ quality-gate:
 	@bash rust/tests/perf/bench/quality_gate.sh
 
 quality-gate-smoke:
-	@PYTHON="$${PYTHON:-python}" \
-	BENCH_DATA_DIR="$${BENCH_DATA_DIR:-rust/tests/perf/bench/fixtures/tiny-beir}" \
+	@BENCH_DATA_DIR="$${BENCH_DATA_DIR:-rust/tests/perf/bench/fixtures/tiny-beir}" \
 	BENCH_DATASETS="$${BENCH_DATASETS:-smoke-support}" \
 	BENCH_SPLIT="$${BENCH_SPLIT:-test}" \
 	BENCH_PROFILE=smoke \
@@ -185,8 +181,7 @@ quality-gate-smoke:
 	bash rust/tests/perf/bench/quality_gate.sh
 
 performance-gate-smoke:
-	@PYTHON="$${PYTHON:-python}" \
-	PORT="$${PORT:-18080}" \
+	@PORT="$${PORT:-18080}" \
 	LOAD_PROFILE=smoke \
 	LOAD_SYSTEMS=ragrep \
 	LOAD_EMBEDDING_MODE=hash \
@@ -203,8 +198,7 @@ performance-gate-smoke:
 	bash rust/tests/perf/load/run.sh
 
 load-product-smoke:
-	@PYTHON="$${PYTHON:-python}" \
-	PORT="$${PORT:-18860}" \
+	@PORT="$${PORT:-18860}" \
 	LOAD_PROFILE=custom \
 	LOAD_CORPUS_SIZES="$${LOAD_CORPUS_SIZES:-1000}" \
 	LOAD_DENSE_KINDS="$${LOAD_DENSE_KINDS:-hnsw}" \
@@ -232,6 +226,4 @@ demo-smoke:
 	@bash scripts/demo/smoke.sh
 
 clean:
-	@echo "Removing data/index/..."
-	rm -rf data/index/
-	@echo "Clean complete"
+	rm -rf data/handbook-index/ data/demo-index/ rust/webdist/ ui/dist/ bench-out/

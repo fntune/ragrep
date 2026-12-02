@@ -16,7 +16,7 @@ Server mode:
 
 ```bash
 ragrep serve --host 0.0.0.0 --port 8080
-curl "http://localhost:8080/search?q=auth&mode=grep&n=5&index=help-articles"
+curl "http://localhost:8080/search?q=auth&mode=grep&n=5&index=handbook"
 ```
 
 CLI via server:
@@ -37,7 +37,7 @@ records -> normalize -> chunk -> embed -> store
 Runtime index layout:
 
 ```text
-data/index/
+data/handbook-index/
   CURRENT
   g/<generation>/
     manifest.json
@@ -76,9 +76,8 @@ docs/           operations, benchmarks, decisions, roadmap and ENGINE.md
 ```bash
 make install              # build release binary
 make ingest               # incremental build of all configured indexes
-make ingest INDEX=help-articles
+make ingest INDEX=handbook
 make ingest FORCE=1       # re-embed from scratch
-make ingest PUBLISH=1     # build and publish the active generation
 make query Q="..."        # single query
 make serve                # local server on port 8080
 make stats                # index statistics
@@ -102,7 +101,7 @@ make test                 # cargo test
 - A `/search` or batch-leg `cursor` minted under another tenant allow-list, or whose hits fall outside the current one, returns `410` (`gone:`); the caller restarts from the first page. A cursor minted before cursors recorded their scope returns `410` once, also when the allow-list is unchanged. A request whose explicit `index` the caller may no longer read returns `403` before the cursor is read; the caller stops paginating that index. The cursor of a page with `degraded="embed_unavailable"` continues in BM25 order with the same label, and a batch whose legs all continue such pages makes no embed call.
 - `POST /search/batch` runs 1-10 generic search legs over a shared query. Each leg maps to the `/search` contract, has a unique caller-supplied `id`, and paginates with its own opaque cursor.
 - `/search` and `/search/batch` degrade instead of failing when the embedder is unavailable: they serve BM25-only results with `degraded="embed_unavailable"` rather than erroring.
-- `/live`, `/ready`, `/health`, and `/metrics` are unauthenticated even under bearer/tenant-keyed auth; `/knowledge/*`, `/search`, and `/search/batch` require the bearer when configured.
+- `/live`, `/ready`, `/ready/loaded`, `/health`, and `/metrics` are unauthenticated even under bearer/tenant-keyed auth. `/knowledge/*`, `/search`, and `/search/batch` require the bearer when configured.
 - `POST /v1/records` uses an idempotency key. A replay of an abandoned batch returns `409` (`conflict`). A new write requires a new key. Delete entries accept the external IDs returned by search, including an empty ID from an older record.
 - A source deletion reports its own removal result. Until deletion publishes, `PUT /v1/sources/{id}` returns HTTP 409 with `sourceDeletionPending` when a client tries to reuse the ID. After the cloud fence opens, maintenance starts eligible workers for pending deletions, including profiles with no sources after restart. Maintenance retries shared placement failures while the cloud fence stays closed. It also retries pending Spotlight removals before migration recovery.
 - The knowledge service binds a new saved-key reference at startup or during a settings update only if its name contains the endpoint origin digest. It also accepts `env:VARIABLE_NAME`. Enter the key again if a legacy reference has no verified binding.

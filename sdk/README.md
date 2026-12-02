@@ -4,7 +4,7 @@ Both SDKs call the authenticated `/v1` API. They do not own indexes, provider
 credentials, policy, query expansion, ranking, learning, or persistence.
 
 The [v1 JSON Schema](../docs/contracts/knowledge-service-v1.schema.json),
-[shared fixtures](fixtures/v1.json), and [API contract](../docs/KNOWLEDGE-SERVICE.md)
+[shared fixtures](../rust/tests/fixtures/knowledge-service-v1.json), and [API contract](../docs/KNOWLEDGE-SERVICE.md)
 define the common wire format. Rust, TypeScript, and Python tests consume those
 fixtures. Unknown optional response fields are preserved by both SDKs.
 
@@ -15,12 +15,14 @@ share a value. Snapshot pagination preserves both timings. These values exclude
 client network/rendering and Ask answer generation; absence means an older
 service did not report timing. SDKs preserve the values without inventing zeros.
 
-Install from this checkout:
+Install the checkout dependencies from its root. Then install each SDK in its consumer project. Python requires version 3.11 or newer.
 
 ```sh
 npm ci --prefix sdk/typescript
-npm install ./sdk/typescript
-python3.11 -m pip install ./sdk/python
+ragrep_root="$PWD"
+cd /path/to/consumer-project
+npm install "$ragrep_root/sdk/typescript"
+python3 -m pip install "$ragrep_root/sdk/python"
 ```
 
 Start `ragrep service`, then provide its address and token to your client. Local
@@ -81,7 +83,7 @@ Verification:
 
 ```sh
 (cd sdk/typescript && npm ci && npm test)
-cd sdk/python && python3.11 -m venv .venv
+cd sdk/python && python3 -m venv .venv
 .venv/bin/pip install -e '.[test]'
 .venv/bin/python -m unittest discover -s tests -v
 ```

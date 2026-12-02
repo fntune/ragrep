@@ -23,14 +23,13 @@
 - **One writer per index.** The index is a local volume with no replication
   protocol. Serve from read-only replicas (`RAGREP_PROFILE=prod`) and publish
   generations from one place.
-- **CI builds release binaries for Linux x86_64 only.** Other platforms may
-  need a source build.
+- **Prebuilt CLI platforms.** The release workflow targets Linux x86_64,
+  Linux ARM64 and Apple Silicon macOS. Other platforms need a source build.
 
 ## Planned
 
 - Deadline-aware search: carry a per-request budget through embedding, rerank
   and retrieval so timed-out work stops promptly.
-- Prebuilt binaries for macOS and Linux aarch64.
 - A pooled, load-tested rerank client.
 - A documented index-distribution recipe for several read-only replicas
   (shared volume, copy-on-boot, or object storage).

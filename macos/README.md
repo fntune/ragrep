@@ -21,16 +21,14 @@ From the repository root:
 
 ```sh
 ./script/build_and_run.sh             # build, install, launch
-./script/build_and_run.sh --build     # build and install without launching
+./script/build_and_run.sh --build     # create a local app bundle
 ./script/build_and_run.sh --test      # Rust desktop contract tests
 ./script/build_and_run.sh --verify    # launch and check authenticated readiness
 ./script/build_and_run.sh --logs      # launch and stream dev.ragrep logs
 ./script/build_and_run.sh --debug     # launch in lldb
 ```
 
-The script builds `macos/build/Build/Products/Debug/Ragrep.app` and installs
-it at `/Applications/Ragrep.app`. It stops the app and host before replacing
-the installation. Launch modes use the installed copy. The script enables
+Build mode writes `macos/build/Build/Products/Debug/Ragrep.app`. The installed application and its processes stay available during this build. Launch modes stop the running app and host, install the new bundle at `/Applications/Ragrep.app`, then use that copy. The script enables
 `local-embeddings`, bundles source plugins and Node with its non-system
 libraries, and signs the app, host, and Shortcuts extension for development.
 `RAGREP_NODE_EXECUTABLE=/absolute/path/to/node` selects another Node runtime.
@@ -45,9 +43,19 @@ with the build script. Each tab-separated row contains a stage, start time, and
 duration in microseconds. Input-to-paint ends at CPU paint completion. Use
 Instruments to measure display presentation separately.
 
-This is an ad-hoc development build. Distribution requires a Developer ID,
-hardened-runtime entitlements appropriate to bundled Node, signed nested code,
-and notarization. The script does not upload or notarize an app.
+## Developer ID distribution
+
+The development build uses ad hoc signatures. To distribute a disk image, confirm control of the `dev.ragrep` bundle identifiers and the associated domain. Install a Developer ID Application certificate and store the Apple notarization credentials in a `notarytool` keychain profile.
+
+```sh
+export RAGREP_SIGNING_IDENTITY='Developer ID Application: Organization (TEAMID)'
+export RAGREP_NOTARY_PROFILE='ragrep-notary'
+./script/distribute_macos.sh
+```
+
+This command signs the runtime libraries, Node, the service, the extension, the host, and the app. It enables the hardened runtime and grants the JIT entitlement to Node. It submits the app to Apple, attaches the accepted ticket, and checks it with Gatekeeper. It then submits and staples the disk image at `macos/build/Ragrep-<architecture>.dmg`. The build uses the host architecture. Test the disk image on each supported Mac architecture before distribution.
+
+The host bundle includes license and notice files from the selected Node distribution and from Homebrew packages that supply its dynamic libraries. For other library layouts, put the original notices under `$RAGREP_RUNTIME_NOTICES/<original-binary-filename>/`. The distribution build requires notices for each bundled runtime binary supplied by a third party. Review the notices against the selected versions before release.
 
 ## First use
 

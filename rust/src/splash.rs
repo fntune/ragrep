@@ -39,29 +39,29 @@ pub fn print() {
     let _ = writeln!(
         out,
         "  {}",
-        color("Point at a running server:", "2", use_color)
-    );
-    let _ = writeln!(out, "    export RAGREP_SERVER=http://your-server:8080");
-    let _ = writeln!(out, "    ragrep \"your question\"");
-    let _ = writeln!(out);
-    let _ = writeln!(
-        out,
-        "  {}",
-        color("Or build a local support index:", "2", use_color)
+        color("Build the sample handbook index offline:", "2", use_color)
     );
     let _ = writeln!(
         out,
         "    git clone https://github.com/fntune/ragrep && cd ragrep"
     );
+    let _ = writeln!(out, "    mkdir -p data/raw/handbook");
     let _ = writeln!(
         out,
-        "    cp .env.example .env{}",
-        color("   # add VOYAGE_API_KEY", "2", use_color)
+        "    cp examples/quickstart/handbook.jsonl data/raw/handbook/records.jsonl"
     );
-    let _ = writeln!(out, "    # write data/raw/help-articles/records.jsonl");
-    let _ = writeln!(out, "    # write data/raw/help-videos/records.jsonl");
     let _ = writeln!(out, "    ragrep ingest");
-    let _ = writeln!(out, "    ragrep \"your question\"");
+    let _ = writeln!(out, "    ragrep \"RL-1007\"");
+    let _ = writeln!(out);
+    let _ = writeln!(
+        out,
+        "  {}",
+        color("Or search a running server:", "2", use_color)
+    );
+    let _ = writeln!(
+        out,
+        "    ragrep \"your question\" --server http://localhost:8080"
+    );
     let _ = writeln!(out);
     let _ = writeln!(
         out,

@@ -441,13 +441,12 @@ fn max_inflight_from_env() -> usize {
         .unwrap_or(DEFAULT_MAX_INFLIGHT)
 }
 
-/// The retrieval-console SPA, built from `../ui` and embedded at compile time.
-/// `build.rs` syncs the Vite output into this crate-local `webdist/` (kept inside
-/// the crate so `cross`'s container mount sees it; a sibling `../ui/dist` is not
-/// mounted). Served unauthenticated (the shell holds no secret); its data calls
-/// carry the bearer token like any other client.
+/// Serve the dashboard selected by the build script. The public shell makes
+/// authenticated API requests when the operator configures a bearer token.
 #[derive(RustEmbed)]
-#[folder = "webdist"]
+#[cfg_attr(dashboard = "workspace", folder = "../ui/dist")]
+#[cfg_attr(dashboard = "staged", folder = "webdist")]
+#[cfg_attr(dashboard = "fallback", folder = "dashboard")]
 struct Assets;
 
 /// Serve an embedded asset by path, falling back to `index.html` for unknown

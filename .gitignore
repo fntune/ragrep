@@ -15,6 +15,7 @@ data/
 .idea/
 .vscode/
 .claude/
+.codex/
 
 # OS
 .DS_Store
@@ -22,8 +23,9 @@ Thumbs.db
 
 # Build
 dist/
-# Dashboard bundle mirrored into the crate by rust/build.rs (embedded, not source)
+# Dashboard output from older builds
 webdist/
+bench-out/
 *.egg
 # Load-harness k6 reports (rust/tests/perf/load/run.sh)
 rust/tests/perf/load/out/

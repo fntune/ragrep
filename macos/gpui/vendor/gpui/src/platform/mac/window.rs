@@ -1,3 +1,5 @@
+// Modified by fntune from GPUI 0.2.2 (Apache-2.0). Schedule and retry draws when the window becomes dirty.
+
 use super::{BoolExt, MacDisplay, NSRange, NSStringExt, ns_string, renderer};
 use crate::{
     AnyWindowHandle, Bounds, Capslock, DisplayLink, ExternalPaths, FileDropEvent,

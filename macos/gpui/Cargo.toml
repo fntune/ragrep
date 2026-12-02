@@ -1,7 +1,8 @@
 [package]
 name = "ragrep-macos"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
+license = "MIT"
 publish = false
 autobins = false
 

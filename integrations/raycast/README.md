@@ -6,7 +6,9 @@ exact evidence, record feedback, and synchronize sources through the TypeScript 
 From this directory run `npm ci --prefix ../../sdk/typescript`, `npm ci`,
 `npm run build`, and `npm run dev` to install the extension into Raycast for
 development. The build uses the local `../../sdk/typescript` package.
-`npm run typecheck` validates the UI source.
+`npm run typecheck` validates the UI source. Run `npm test` with Node 22.6 or later to check Markdown rendering.
+
+Before a Store submission, publish the client to npm, replace the local dependency with its published version, and update the lockfile. Confirm that the submitting Raycast account controls the `fntune` author profile.
 
 Run Ragrep first. By default the extension reads the owner-only discovery file
 at `${HOME}/Library/Application Support/Ragrep/connection.json`. For another data
