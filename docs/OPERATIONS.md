@@ -136,8 +136,18 @@ ragrep serve --host 0.0.0.0 --port 8080
 
 The container runs as UID 10001. Mount a writable volume at `/app/data` to
 keep records and indexes when the container is replaced. The image includes
-the source plugins and their Node runtime. Docker checks `/live` for process
-health. Use `/ready/loaded` to check whether a populated index can serve traffic.
+the source plugins, Node, and Git. Docker checks `/live` for process health.
+Use `/ready/loaded` to check whether a populated index can serve traffic.
+
+Before exposing source management or mounting private code, set
+`RAGREP_AUTH_TOKEN` in the container and send it as a bearer token on API
+requests. To use the local-folders plugin in code mode, mount a Git working tree with
+read access for UID 10001. A read-only mount is sufficient. Set the plugin's
+`paths` to the mount path inside the container. If another UID owns a trusted
+repository, add its exact container path to Git's `safe.directory` setting.
+For a repository mounted at `/mnt/code`, run
+`git config --file ./ragrep.gitconfig --add safe.directory /mnt/code`.
+Mount that file read-only at `/home/ragrep/.gitconfig`.
 
 ## Release artifacts
 
