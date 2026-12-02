@@ -1,4 +1,5 @@
 import json
+import tomllib
 import unittest
 from contextlib import aclosing
 from pathlib import Path
@@ -6,6 +7,7 @@ from pathlib import Path
 import httpx
 from jsonschema import Draft202012Validator, ValidationError
 
+import ragrep_client
 from ragrep_client import KnowledgeClient, ServiceError
 
 
@@ -23,6 +25,12 @@ def event(kind, sequence, data=None):
 
 
 class ClientTests(unittest.IsolatedAsyncioTestCase):
+    def test_package_version_matches_pyproject(self):
+        pyproject = Path(__file__).resolve().parents[1] / "pyproject.toml"
+        meta = tomllib.loads(pyproject.read_text())
+        self.assertEqual(ragrep_client.__version__, meta["project"]["version"])
+        self.assertNotIn("__version__", ragrep_client.__all__)
+
     async def test_shared_contract_fixtures(self):
         repo = Path(__file__).resolve().parents[3]
         fixture = json.loads((repo / "rust/tests/fixtures/knowledge-service-v1.json").read_text())
