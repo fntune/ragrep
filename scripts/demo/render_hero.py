@@ -1,11 +1,17 @@
 #!/usr/bin/env python3
 """Render the README hero image from real ragrep output.
 
-Runs a few quick-start queries against the sample handbook and writes the
-terminal session as a static SVG, so the picture always matches what the
-binary prints. Run it after ingesting the quick-start records in the checkout:
+Runs the quick-start queries against the sample handbook and writes the
+terminal output as a static SVG. Run these commands from the repository root:
 
+    mkdir -p data/quickstart/raw/handbook
+    cp examples/quickstart/handbook.jsonl data/quickstart/raw/handbook/records.jsonl
+    ragrep ingest --config examples/quickstart/config.toml
     python3 scripts/demo/render_hero.py --out docs/assets/hero.svg
+
+Use the same ragrep binary for ingest and render. If it is outside PATH, use
+its path for ingest and pass that path to --binary when you render.
+The script replaces the output only after it checks the expected results.
 """
 
 import argparse
@@ -16,18 +22,28 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG = ROOT / "examples/quickstart/config.toml"
 COMMANDS = (
-    ('ragrep "I can\'t log in" -m grep', "exact match finds nothing"),
-    ('ragrep "I can\'t log in" -n 1 -c 96', "hybrid finds the answer"),
-    ('ragrep "RL-1007" -n 1 -c 96', "and still nails exact codes"),
+    (
+        'ragrep "I can\'t log in" -m grep',
+        "exact match finds nothing",
+        "0 chunks match 'I can't log in'",
+    ),
+    (
+        'ragrep "I can\'t log in" -n 1 -c 96',
+        "hybrid finds the answer",
+        "[1] [handbook] How sign-in works",
+    ),
+    ('ragrep "RL-1007" -n 1 -c 96', "and still nails exact codes", "[1] [handbook] API rate limits"),
 )
 ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
 
 
 def run(binary: str, cmd: str) -> list[str]:
+    """Run a quick-start query and return the lines to render."""
     argv = shlex.split(cmd)
     argv[0] = binary
     argv += ["--config", str(CONFIG)]
@@ -44,6 +60,7 @@ def run(binary: str, cmd: str) -> list[str]:
 
 
 def render(blocks: list[tuple[str, str, list[str]]]) -> str:
+    """Render the validated queries and their terminal output as SVG."""
     line_h, pad, font = 22, 28, 15
     widths = [len(cmd) + len(note) + 7 for cmd, note, _ in blocks]
     widths += [len(line) for _, _, output in blocks for line in output]
@@ -88,7 +105,8 @@ def render(blocks: list[tuple[str, str, list[str]]]) -> str:
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    """Validate the quick-start results and replace the hero image."""
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--binary", default=shutil.which("ragrep") or str(ROOT / "rust/target/release/ragrep"))
     ap.add_argument("--out", type=Path, default=ROOT / "docs/assets/hero.svg")
     args = ap.parse_args()
@@ -96,8 +114,23 @@ def main() -> None:
     if binary is None:
         ap.error(f"ragrep executable not found: {args.binary}")
     executable = str(Path(binary).resolve())
-    blocks = [(cmd, note, run(executable, cmd)) for cmd, note in COMMANDS]
-    args.out.write_text(render(blocks), encoding="utf-8")
+    blocks = []
+    for cmd, note, expected_first_line in COMMANDS:
+        try:
+            output = run(executable, cmd)
+        except subprocess.CalledProcessError as exc:
+            ap.error(f"{cmd} exited with status {exc.returncode}\n{exc.stderr.strip()}")
+        if not output or output[0].strip() != expected_first_line:
+            ap.error(
+                f"The sample handbook did not return {expected_first_line!r} for {cmd}. "
+                "Run the quick-start setup in --help."
+            )
+        blocks.append((cmd, note, output))
+    destination = args.out.resolve()
+    with TemporaryDirectory(dir=destination.parent) as directory:
+        staged = Path(directory) / destination.name
+        staged.write_text(render(blocks), encoding="utf-8")
+        staged.replace(destination)
     sys.stdout.write(f"wrote {args.out}\n")
 
 
