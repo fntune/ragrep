@@ -5,7 +5,7 @@ RUN npm ci
 COPY ui/ ./
 RUN npm run build
 
-FROM rust:1.99.0-bookworm AS build
+FROM rust:1.100.0-bookworm AS build
 RUN apt-get update && \
     apt-get install -y --no-install-recommends cmake pkg-config zlib1g-dev && \
     rm -rf /var/lib/apt/lists/*
