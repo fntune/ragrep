@@ -19,7 +19,19 @@ Hybrid search over your documents, tickets and notes. One Rust binary builds an 
 
 ## Install
 
-Build from source with Rust stable:
+Install with Homebrew (Apple Silicon macOS and Linux x86_64/ARM64):
+
+```bash
+brew install fntune/tap/ragrep
+```
+
+Or run the HTTP server container image (serves the sample handbook index on port 8080; see [Container image](docs/OPERATIONS.md#container-image) for volumes and auth):
+
+```bash
+docker run --rm -p 8080:8080 ghcr.io/fntune/ragrep:latest
+```
+
+Or build from source with Rust stable:
 
 ```bash
 git clone https://github.com/fntune/ragrep && cd ragrep
@@ -29,7 +41,7 @@ cargo install --path rust --locked
 The checkout pins Rust 1.99.0 in `rust-toolchain.toml`; Rustup selects it
 automatically. The minimum compiler version is 1.97.1, required by Rig.
 
-Run `ragrep --version` to verify the install. For a prebuilt CLI, select the archive for your operating system and CPU on the [releases page](https://github.com/fntune/ragrep/releases).
+Run `ragrep --version` to verify the install. For a prebuilt CLI archive, select your operating system and CPU on the [releases page](https://github.com/fntune/ragrep/releases).
 
 If you used the v0.1.0 default indexes, keep their original configuration
 when you upgrade. The new sample writes to a separate directory. See the

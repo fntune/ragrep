@@ -128,6 +128,14 @@ the keys file takes precedence over `RAGREP_AUTH_TOKEN`.
 
 ## Container image
 
+Multi-arch (`linux/amd64` and `linux/arm64`) release images are published to
+GitHub Container Registry at `ghcr.io/fntune/ragrep` (tagged by semver and
+`latest`):
+
+```bash
+docker run --rm -p 8080:8080 ghcr.io/fntune/ragrep:latest
+```
+
 The Dockerfile builds the Rust binary and runs:
 
 ```bash
@@ -152,7 +160,8 @@ Mount that file read-only at `/home/ragrep/.gitconfig`.
 ## Release artifacts
 
 The release workflow builds CLI archives for Linux x86_64, Linux ARM64 and
-Apple Silicon macOS. Each `ragrep-<target>.tar.gz` has a matching `.sha256`
+Apple Silicon macOS (also packaged via Homebrew: `brew install fntune/tap/ragrep`).
+Each `ragrep-<target>.tar.gz` has a matching `.sha256`
 file. The Linux x86_64 build uses the baseline x86-64 instruction set, so it
 can run on CPUs without AVX2. Use the assets listed on the release you select.
 Build from source on other platforms:
