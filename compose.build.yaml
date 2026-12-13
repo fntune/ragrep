@@ -1,0 +1,12 @@
+# Build v0.1.2 once for both services without access to GitHub Container Registry.
+x-local-image: &local-image
+  image: ragrep-local:0.1.2-18c87df
+  pull_policy: never
+
+services:
+  server:
+    <<: *local-image
+    build:
+      context: https://github.com/fntune/ragrep.git#18c87df47b7b0e3fc0bd961f1cfe577bde942092
+  publisher:
+    <<: *local-image
