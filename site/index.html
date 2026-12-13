@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ragrep — Fast hybrid search, from your Mac to production</title>
+  <meta name="description" content="Find exact codes and related passages in one ranked list. Run Ragrep on your Mac, in a terminal or as a self-hosted search API.">
+  <meta property="og:title" content="Ragrep — Hybrid search from your Mac to production">
+  <meta property="og:description" content="Search local files or run your own authenticated search service. See measured latency, memory and CPU use.">
+  <meta property="og:image" content="https://raw.githubusercontent.com/fntune/ragrep/76ffee8b5b0c82e6d4bd58233f022d4c9843d4ed/docs/assets/social-preview.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="site.css">
+  <script defer src="site.js"></script>
+</head>
+<body id="top">
+  <svg xmlns="http://www.w3.org/2000/svg" hidden aria-hidden="true">
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+    <symbol id="terminal" viewBox="0 0 24 24"><path d="m4 5 7 7-7 7m9 0h7"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+  </svg>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="wrap">
+    <a class="brand" href="#top"><img src="mark.svg" alt="" width="34" height="34">ragrep</a>
+    <nav aria-label="Main">
+      <a href="#benchmarks">Benchmarks</a>
+      <a href="#sources">Sources</a>
+      <a href="#install">Install</a>
+      <a href="https://github.com/fntune/ragrep/blob/main/docs/REFERENCE.md">Docs</a>
+      <a href="https://github.com/fntune/ragrep" class="github">GitHub ↗</a>
+    </nav>
+  </header>
+  <main id="main">
+    <section class="wrap hero">
+      <div>
+        <a class="tag" href="https://github.com/fntune/ragrep/releases/tag/v0.1.2">CLI v0.1.2 <span>·</span> Open source <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+        <h1>Fast hybrid search, <span>from your Mac to production.</span></h1>
+        <p>Find exact error codes and related passages in one ranked list. Run the same Rust search engine on your Mac or behind an HTTP API.</p>
+        <div class="actions">
+          <a class="btn primary" href="#mac"><svg aria-hidden="true"><use href="#download"/></svg>Download Mac CLI</a>
+          <a class="btn" href="#server"><svg aria-hidden="true"><use href="#terminal"/></svg>Deploy Server</a>
+        </div>
+        <div class="command brew"><code>brew install fntune/tap/ragrep</code></div>
+      </div>
+      <img class="plates" src="index-plates.svg" width="560" height="494" alt="">
+    </section>
+
+    <section class="wrap" id="benchmarks" aria-label="Benchmarks">
+      <div class="bench-head">
+        <h2>Hybrid search <span>/</span> 5,183 SciFact documents</h2>
+        <a href="https://github.com/fntune/ragrep/blob/76ffee8b5b0c82e6d4bd58233f022d4c9843d4ed/docs/SCIFACT.md">Method and results ↗</a>
+      </div>
+      <dl class="metrics">
+        <div><dt>Mac median</dt><dd>7.26 <small>ms</small></dd></div>
+        <div><dt>Mac p95</dt><dd>8.29 <small>ms</small></dd></div>
+        <div><dt>Server median</dt><dd>4.33 <small>ms</small></dd></div>
+        <div><dt>Server p95</dt><dd>5.57 <small>ms</small></dd></div>
+      </dl>
+      <p class="note">First pass · 300 questions · Five runs · One client · M4 Max · Local MiniLM. The Mac test measured the desktop service before drawing results. The Linux ARM64 server ran in Docker with two virtual CPUs. Repeated queries took 3.85 ms on the Mac and 0.81 ms on the server at the median.</p>
+      <details>
+        <summary>CPU, memory and relevance</summary>
+        <p>The Mac app and its helpers used 17.20 ms of CPU time per first-pass search. Their combined physical footprint was 672 MiB. The first ten results contained 75.0% of the relevant documents on average.</p>
+        <p>The Linux server used 1.10 ms of CPU time per search and 75.47 MiB of resident memory. Its separate model process used another 6.40 ms and 119.34 MiB. Mean recall at ten results was 80.5%.</p>
+        <p>The products return different result types. The app groups passages by record. The server returns passages. The Mac and Linux memory measures also differ.</p>
+      </details>
+      <details>
+        <summary>Separate scale test with 300,000 synthetic chunks</summary>
+        <p>Hybrid search took 4.4 ms at the median and 7.9 ms at p95 with synthetic vectors, four virtual CPUs, four concurrent clients and caches off. This test measured latency only.</p>
+        <a href="https://github.com/fntune/ragrep/blob/main/docs/BENCHMARKS.md#1-offline-latency">Scale test details ↗</a>
+      </details>
+    </section>
+
+    <section class="wrap split" id="demo">
+      <div>
+        <p class="label">Search example</p>
+        <h2>When the words differ</h2>
+        <p>Try the same query with two search modes. Grep looks for the exact phrase. Hybrid search combines keyword and vector results by rank.</p>
+        <p class="note">Recorded with the v0.1.2 CLI on eight handbook records. The offline hash model shows the workflow. To search by meaning, use a model that supports semantic search.</p>
+        <a class="text-link" href="https://github.com/fntune/ragrep#quick-start">Run the example locally ↗</a>
+      </div>
+      <div class="console">
+        <div class="console-top"><span>handbook</span>
+          <div role="group" aria-label="Search mode" hidden>
+            <button aria-pressed="true" data-mode="hybrid">Hybrid</button>
+            <button aria-pressed="false" data-mode="grep">Grep</button>
+          </div>
+        </div>
+        <div id="example" aria-live="polite" aria-atomic="true">
+          <div class="command"><code>ragrep "I can't log in" -n 1</code></div>
+          <h3>[1] [handbook] How sign-in works</h3>
+          <p>Users sign in with an email link. The web app exchanges the one-time link for a session cookie that lasts 30 days. Mobile clients receive a refresh token instead and rotate it on every use.</p>
+        </div>
+        <div class="queries" role="group" aria-label="Example query" hidden>
+          <button aria-pressed="true">I can't log in</button>
+          <button aria-pressed="false">RL-1007</button>
+          <button aria-pressed="false">refund policy</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap" id="install">
+      <p class="label">Installation</p>
+      <h2>Choose where to run Ragrep</h2>
+      <article class="step" id="mac">
+        <h3>Download Mac CLI</h3>
+        <div>
+          <p>The Apple Silicon download contains the command-line tool and source plugins. The desktop app requires a source build on macOS 26 or later.</p>
+          <div class="actions">
+            <a class="btn primary" href="https://github.com/fntune/ragrep/releases/download/v0.1.2/ragrep-aarch64-apple-darwin.tar.gz"><svg aria-hidden="true"><use href="#download"/></svg>Mac CLI · ARM64</a>
+            <a class="text-link" href="https://github.com/fntune/ragrep/blob/76ffee8b5b0c82e6d4bd58233f022d4c9843d4ed/macos/README.md#build-and-run">Build the Mac app ↗</a>
+          </div>
+          <p class="note">The desktop app supports Spotlight and Shortcuts. You can grant access to each source separately.</p>
+        </div>
+      </article>
+      <article class="step" id="cli">
+        <h3>Install the CLI</h3>
+        <div>
+          <p>Use Homebrew on Apple Silicon or Linux (ARM64 and x86_64). The Linux releases work on Debian 13 with glibc 2.41. On Debian 12, <a href="https://github.com/fntune/ragrep#install">build from source</a>.</p>
+          <div class="command"><code>brew install fntune/tap/ragrep</code></div>
+          <p>Or <a href="install.sh">inspect the shell installer</a>. It checks the v0.1.2 archive against its pinned SHA-256 digest and adds a link in <code>~/.local/bin</code>.</p>
+          <p>Save the installer as <code>install.sh</code>. After inspection, run <code>sh install.sh</code>.</p>
+          <p class="note">Run <code>ragrep --version</code> to check the installation. See <a href="https://github.com/fntune/ragrep/releases/tag/v0.1.2">GitHub Releases</a> for archives and checksums. The CLI archives omit the optional local embedding runtime.</p>
+        </div>
+      </article>
+      <article class="step" id="server">
+        <h3>Deploy Server</h3>
+        <div>
+          <p>Build the v0.1.2 server with Docker Compose. One process builds the index. The server reads it from a persistent volume and rejects record changes over HTTP.</p>
+          <div class="command"><code>git clone https://github.com/fntune/ragrep &amp;&amp; cd ragrep
+git checkout --detach 76ffee8b5b0c82e6d4bd58233f022d4c9843d4ed
+export RAGREP_AUTH_TOKEN="$(openssl rand -hex 32)"
+export COMPOSE_FILE=compose.yaml:compose.build.yaml
+docker compose build server
+docker compose run --rm publisher
+docker compose up -d --wait --wait-timeout 60 server</code></div>
+          <p>In the same terminal, search the sample handbook for an error code.</p>
+          <div class="command"><code>curl -fsS -H "Authorization: Bearer $RAGREP_AUTH_TOKEN" 'http://127.0.0.1:8080/search?q=RL-1007&amp;mode=grep'</code></div>
+          <p class="note">The sample uses hash vectors. Configure an embedding model for semantic search. Keep the token private. It permits administrative operations. For remote use, expose only the required search routes through a TLS proxy.</p>
+          <a class="text-link" href="https://github.com/fntune/ragrep/blob/76ffee8b5b0c82e6d4bd58233f022d4c9843d4ed/docs/OPERATIONS.md#docker-compose">Server operations ↗</a>
+        </div>
+      </article>
+    </section>
+
+    <section class="wrap" id="sources">
+      <p class="label">Sources and privacy</p>
+      <h2>What you can index</h2>
+      <dl class="support">
+        <div><dt><a href="https://github.com/fntune/ragrep/blob/main/docs/REFERENCE.md">Built-in connectors ↗</a></dt><dd>Documents, Freshdesk and YouTube records.</dd></div>
+        <div><dt><a href="https://github.com/fntune/ragrep/tree/main/plugins">Source plugins ↗</a></dt><dd>Local folders, Chrome bookmarks, Claude Code transcripts, GitHub, Jira, Notion, YouTube and AIE Talks. Plugins require Node.js 22 or later.</dd></div>
+
+      </dl>
+      <details>
+        <summary>How does Ragrep use memory and compute?</summary>
+        <p>Ragrep reads text and vector files through the operating system’s memory maps. It can access parts of the index without copying the entire file into the heap. This is memory mapping.</p>
+        <p>When records change, Ragrep can reuse vectors for identical chunks with the same model settings. This reduces repeat model calls. This is embedding caching.</p>
+        <a href="https://github.com/fntune/ragrep/blob/main/docs/ENGINE.md">Engine details ↗</a>
+      </details>
+      <details>
+        <summary>Which data can leave my machine?</summary>
+        <p>Source plugins can contact upstream services. Cloud embedding providers receive text to index and queries. A remote answer model can receive your question and permitted passages. A remote live search model can receive queries as you type.</p>
+        <p>If the CLI configuration omits <code>[reranker]</code> and a Voyage key is set, Voyage can receive the hybrid query and top passages for ranking. For local search, use a local embedding endpoint and set <code>provider = "none"</code> under <code>[reranker]</code>.</p>
+        <a href="https://github.com/fntune/ragrep/blob/main/docs/REFERENCE.md#providers">Provider settings ↗</a>
+      </details>
+    </section>
+  </main>
+  <footer class="wrap">
+    <a class="brand" href="#top"><img src="mark.svg" alt="" width="27" height="27">ragrep</a>
+    <a href="https://github.com/fntune/ragrep/blob/main/LICENSE">MIT license</a>
+    <a href="https://github.com/fntune/ragrep/releases">Releases ↗</a>
+    <a href="https://github.com/fntune/ragrep/issues">Issues ↗</a>
+  </footer>
+  <div id="status" role="status"></div>
+</body>
+</html>
