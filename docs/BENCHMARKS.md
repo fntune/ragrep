@@ -2,6 +2,8 @@
 
 The benchmark tools require Python 3.10 or later. Use `python3` from `PATH`.
 
+[See the Mac and Linux SciFact measurements](SCIFACT.md) for real model latency, CPU time, memory, and labeled relevance. The scripts for those measurements require Python 3.11 or later.
+
 ## 1. Offline latency
 
 Measured 2026-11-29 on `7f650c6`, using synthetic vectors and offline requests.
