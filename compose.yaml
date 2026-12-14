@@ -1,0 +1,58 @@
+# See docs/OPERATIONS.md#docker-compose.
+x-runtime: &runtime
+  image: ghcr.io/fntune/ragrep:0.1.2@sha256:608081e41a7f961d0e275d0764290407da42133023608b31c399c40a20f79e6d
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  cpus: 2
+  mem_limit: 2g
+  pids_limit: 256
+  environment: &runtime-env
+    # Keep new volumes independent of the image's prebuilt handbook.
+    RAGREP_INDEX_DIR: /app/data/index
+    OPENAI_API_KEY: ${RAGREP_OPENAI_API_KEY:-}
+  volumes:
+    # v0.1.2 opens lock files for writing even when serving read-only requests.
+    - index:/app/data
+    - type: bind
+      source: ${RAGREP_CONFIG_FILE:-./config.toml}
+      target: /app/config.toml
+      read_only: true
+      bind:
+        create_host_path: false
+    - type: bind
+      source: ${RAGREP_RECORDS_FILE:-./examples/quickstart/handbook.jsonl}
+      target: /app/data/raw/handbook/records.jsonl
+      read_only: true
+      bind:
+        create_host_path: false
+
+services:
+  publisher:
+    <<: *runtime
+    profiles: [maintenance]
+    # Serialize ingest and volume maintenance. Exit 75 if another job holds the lock.
+    entrypoint: [flock, -n, -E, "75", /app/data/publisher.lock]
+    command: [ragrep, ingest]
+    healthcheck:
+      disable: true
+
+  server:
+    <<: *runtime
+    environment:
+      <<: *runtime-env
+      RAGREP_PROFILE: prod
+      RAGREP_AUTH_MODE: bearer
+      RAGREP_AUTH_TOKEN: ${RAGREP_AUTH_TOKEN:?Export a nonempty RAGREP_AUTH_TOKEN}
+    ports:
+      - "127.0.0.1:${RAGREP_PORT:-8080}:8080"
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD, curl, --fail-early, -fsS, http://127.0.0.1:8080/live, http://127.0.0.1:8080/ready/loaded]
+      interval: 10s
+      timeout: 3s
+      start_period: 5s
+      retries: 3
+
+volumes:
+  index:

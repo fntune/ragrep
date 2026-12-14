@@ -1,0 +1,18 @@
+# Copy this file and set the URL, model name and vector width before ingest.
+[data]
+raw_dir = "data/raw"
+index_dir = "data/index"
+
+[embedding]
+provider = "openai"
+base_url = "https://embeddings.example.org/v1"
+model_name = "your-model"
+dim = 768
+
+[reranker]
+provider = "none"
+
+[[index]]
+id = "handbook"
+connector = "document"
+metadata_indexes = ["team"]

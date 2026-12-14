@@ -52,7 +52,7 @@ private func openRagrep(route: String, query: String) async throws {
     routeURL.scheme = "ragrep"
     routeURL.host = route
     routeURL.queryItems = [URLQueryItem(name: "query", value: query)]
-    guard Bundle(url: app)?.bundleIdentifier == "dev.ragrep.app", let url = routeURL.url else {
+    guard Bundle(url: app)?.bundleIdentifier == "cc.ragrep.app", let url = routeURL.url else {
         throw CocoaError(.fileNoSuchFile)
     }
     _ = try await NSWorkspace.shared.open([url], withApplicationAt: app, configuration: .init())

@@ -10,6 +10,24 @@ Reduce Transparency. Select a sidebar source to limit search, or choose
 **All sources** in the toolbar. Use a result's actions menu to copy its
 excerpt or give relevance feedback.
 
+## Install or upgrade
+
+Use an Apple Silicon Mac with macOS 26 or later. Open the disk image, drag
+**Ragrep** to **Applications**, and start it from **Applications**.
+
+If you use a development build with the old `dev.ragrep.app` identifier, first
+turn off **Start Ragrep at login**. Turn off **Publish in Spotlight** for
+each source that uses it. Wait for the old host to remove its Spotlight items.
+Quit the app and the menu bar host before you replace the app. Enable the same
+options in the new app. This lets the new host register its own login item and
+publish the selected sources again.
+
+Version 0.1.2 build 4 uses `cc.ragrep.app` for the app, `cc.ragrep.host` for
+the login item, and `cc.ragrep.app.shortcuts` for the Shortcuts extension.
+The data directory, Keychain service name, Spotlight storage names and
+`ragrep://` links stay the same. macOS may ask you to allow Keychain or
+folder access again. Do not delete the old data directory or saved keys.
+
 ## Build and run
 
 Requirements: Apple Silicon, macOS 26 or newer, Xcode with its macOS SDK,
@@ -24,7 +42,7 @@ From the repository root:
 ./script/build_and_run.sh --build     # create a local app bundle
 ./script/build_and_run.sh --test      # Rust desktop contract tests
 ./script/build_and_run.sh --verify    # launch and check authenticated readiness
-./script/build_and_run.sh --logs      # launch and stream dev.ragrep logs
+./script/build_and_run.sh --logs      # launch and stream app and host logs
 ./script/build_and_run.sh --debug     # launch in lldb
 ```
 
@@ -45,15 +63,39 @@ Instruments to measure display presentation separately.
 
 ## Developer ID distribution
 
-The development build uses ad hoc signatures. To distribute a disk image, confirm control of the `dev.ragrep` bundle identifiers and the associated domain. Install a Developer ID Application certificate and store the Apple notarization credentials in a `notarytool` keychain profile.
+Use an Apple Silicon Mac and a Developer ID Application certificate. Build the
+dashboard in `ui/dist` before the release build to include the full web console
+in the bundled service. See the [dashboard build job](../.github/workflows/ci.yml).
+Use the arm64 Node distribution with its original license. Build 4 was checked
+with [Node 24.24.0](https://nodejs.org/dist/v24.24.0/node-v24.24.0-darwin-arm64.tar.gz).
+Verify the archive against the [published checksums](https://nodejs.org/dist/v24.24.0/SHASUMS256.txt).
 
 ```sh
-export RAGREP_SIGNING_IDENTITY='Developer ID Application: Organization (TEAMID)'
-export RAGREP_NOTARY_PROFILE='ragrep-notary'
-./script/distribute_macos.sh
+export RAGREP_SIGNING_IDENTITY='Developer ID Application: Name (TEAMID)'
+export RAGREP_NODE_EXECUTABLE='/absolute/path/to/node-v24.24.0-darwin-arm64/bin/node'
+./script/distribute_macos.sh --sign-only
 ```
 
-This command signs the runtime libraries, Node, the service, the extension, the host, and the app. It enables the hardened runtime and grants the JIT entitlement to Node. It submits the app to Apple, attaches the accepted ticket, and checks it with Gatekeeper. It then submits and staples the disk image at `macos/build/Ragrep-<architecture>.dmg`. The build uses the host architecture. Test the disk image on each supported Mac architecture before distribution.
+The script signs the nested code and the app with the hardened runtime. Only
+Node receives permission to compile code at runtime. The script checks the
+signatures, bundle versions, arm64 deployment targets and runtime executables.
+Some Homebrew libraries require macOS 27 and fail the macOS 26.0 check.
+The last line gives the path to the signed test app. This step does not install
+the app or submit it to Apple.
+
+After local tests, use the path from that last line. Store the Apple
+notarization credentials in a `notarytool` Keychain profile for the signing team.
+
+```sh
+export RAGREP_NOTARY_PROFILE='ragrep-notary'
+./script/distribute_macos.sh --notarize /path/to/signed/Ragrep.app
+```
+
+The script checks a copy of the tested app. It submits the app and then the disk
+image to Apple. It attaches both tickets and checks both items with Gatekeeper.
+The outputs are `macos/build/Ragrep-arm64.dmg` and its SHA-256 checksum file.
+Run `./script/distribute_macos.sh` without arguments to build, sign and submit
+in one step.
 
 The host bundle includes license and notice files from the selected Node distribution and from Homebrew packages that supply its dynamic libraries. For other library layouts, put the original notices under `$RAGREP_RUNTIME_NOTICES/<original-binary-filename>/`. The distribution build requires notices for each bundled runtime binary supplied by a third party. Review the notices against the selected versions before release.
 

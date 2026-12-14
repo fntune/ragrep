@@ -1,6 +1,6 @@
 # ragrep
 
-Hybrid search over your documents, tickets and notes. One Rust binary builds an on-disk index and returns one ranked list. Dense vectors find other wordings, and BM25 finds exact codes and names. The same engine is available as a Rust library and as a macOS app.
+Search your files locally or serve hybrid search from the same Rust engine. One binary builds an on-disk index and returns one ranked list. Dense vectors find other wordings, and BM25 finds exact codes and names. The same engine is available as a Rust library and as a macOS app.
 
 [Install](#install) · [Quick start](#quick-start) · [Claude Code](#use-it-from-claude-code) · [Ways to use it](#ways-to-use-it) · [Benchmarks](docs/BENCHMARKS.md) · [Reference](docs/REFERENCE.md) · [Operations](docs/OPERATIONS.md)
 
@@ -25,10 +25,22 @@ Install with Homebrew (Apple Silicon macOS and Linux x86_64/ARM64):
 brew install fntune/tap/ragrep
 ```
 
-Or run the HTTP server container image (serves the sample handbook index on port 8080; see [Container image](docs/OPERATIONS.md#container-image) for volumes and auth):
+The v0.1.2 Linux archives work on Debian 13. They require newer glibc symbols
+than Debian 12 provides. On older systems, build from source or use Docker.
+
+To run the authenticated HTTP server, start in a fresh checkout. The public
+build uses the v0.1.2 source. The server listens on the local machine and
+retains the index in a Docker volume. See [Docker Compose](docs/OPERATIONS.md#docker-compose)
+for your own data, a local embedding model, network access and recovery.
 
 ```bash
-docker run --rm -p 8080:8080 ghcr.io/fntune/ragrep:latest
+git clone https://github.com/fntune/ragrep && cd ragrep
+export RAGREP_AUTH_TOKEN="$(openssl rand -hex 32)"
+export COMPOSE_FILE=compose.yaml:compose.build.yaml
+docker compose build server
+docker compose run --rm publisher
+docker compose up -d --wait --wait-timeout 60 server
+curl -fsS -H "Authorization: Bearer $RAGREP_AUTH_TOKEN" 'http://127.0.0.1:8080/search?q=RL-1007&mode=grep'
 ```
 
 Or build from source with Rust stable:

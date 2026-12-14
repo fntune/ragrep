@@ -22,7 +22,7 @@ use uuid::Uuid;
 use crate::client::{Client, Rejected, runtime};
 
 const SETTINGS: &str = "/v1/settings";
-const LOGIN_ITEM: &str = "dev.ragrep.host";
+const LOGIN_ITEM: &str = "cc.ragrep.host";
 const CREDENTIAL_STATUS_BUDGET: Duration = Duration::from_secs(2);
 const EMBEDDING_REFERENCE: &str = "models:embedding";
 const SAVE_RETRY_DELAYS: [Duration; 3] = [

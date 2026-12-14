@@ -1,0 +1,25 @@
+[data]
+raw_dir = "data/raw"
+index_dir = "data/index"
+
+[embedding]
+provider = "openai"
+base_url = "http://host.docker.internal:18987/v1"
+model_name = "all-MiniLM-L6-v2-q"
+dim = 384
+concurrency = 2
+
+[ingest]
+batch_size = 64
+max_chunk_tokens = 512
+chunk_overlap_tokens = 64
+
+[reranker]
+provider = "none"
+
+[retrieval]
+dense_kind = "flat"
+
+[[index]]
+id = "handbook"
+connector = "document"

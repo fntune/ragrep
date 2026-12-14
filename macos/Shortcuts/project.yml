@@ -18,9 +18,9 @@ targets:
           EXExtensionPointIdentifier: com.apple.appintents-extension
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: dev.ragrep.app.shortcuts
+        PRODUCT_BUNDLE_IDENTIFIER: cc.ragrep.app.shortcuts
         MARKETING_VERSION: '0.1.2'
-        CURRENT_PROJECT_VERSION: '3'
+        CURRENT_PROJECT_VERSION: '4'
         SWIFT_VERSION: '5.0'
         CODE_SIGN_ENTITLEMENTS: Shortcuts.entitlements
         ENABLE_APP_SANDBOX: YES

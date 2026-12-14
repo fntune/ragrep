@@ -7,7 +7,7 @@
 	<key>CFBundleExecutable</key>
 	<string>RagrepHost</string>
 	<key>CFBundleIdentifier</key>
-	<string>dev.ragrep.host</string>
+	<string>cc.ragrep.host</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
@@ -17,7 +17,7 @@
 	<key>CFBundleShortVersionString</key>
 	<string>0.1.2</string>
 	<key>CFBundleVersion</key>
-	<string>3</string>
+	<string>4</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>26.0</string>
 	<key>LSUIElement</key>

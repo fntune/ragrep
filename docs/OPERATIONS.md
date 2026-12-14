@@ -126,26 +126,155 @@ the keys file takes precedence over `RAGREP_AUTH_TOKEN`.
   server mints it; request logs include method, path, status, latency, and that
   request id for correlation.
 
+## Docker Compose
+
+Use [Compose](../compose.yaml) on one Linux ARM64 or AMD64 host with local
+storage. Run these commands from the repository root. Keep the same shell and
+project name for each step. Docker Compose v2, OpenSSL, curl and jq are required.
+
+### Start with the sample records
+
+Set a private access token. Keep it in a secret store for later operations.
+The public [build configuration](../compose.build.yaml) builds both services
+from [the v0.1.2 commit](https://github.com/fntune/ragrep/commit/18c87df47b7b0e3fc0bd961f1cfe577bde942092).
+The build needs Internet access. It does not require a GitHub account.
+
+```bash
+export RAGREP_AUTH_TOKEN="$(openssl rand -hex 32)"
+export COMPOSE_FILE=compose.yaml:compose.build.yaml
+docker compose build server
+```
+
+If you have pull access to the restricted GitHub Container Registry package,
+omit the last two commands. The base file selects the v0.1.2 image by its
+multi-platform SHA-256 digest. An anonymous registry pull can fail with HTTP 401.
+
+Build the first index with the one-time publisher. Start the HTTP server and
+wait until it loads the index. The host port defaults to 8080. Set
+`RAGREP_PORT` before startup to select another port.
+
+```bash
+docker compose run --rm publisher
+docker compose up -d --wait --wait-timeout 60 server
+base="http://127.0.0.1:${RAGREP_PORT:-8080}"
+auth="Authorization: Bearer $RAGREP_AUTH_TOKEN"
+curl -fsS "$base/ready/loaded"
+curl -fsS -H "$auth" "$base/search?q=RL-1007&mode=grep" | jq '.results[0].record_id'
+```
+
+Expect 8 chunks and `"rate-limits"`. The sample uses deterministic hash
+embeddings. It tests installation and keyword search only. The health check
+requires both a live process and a loaded index. On a new volume, `/live` and
+`/ready` return 200, but `/ready/loaded` returns 503 until the first load.
+
+- Docker publishes the port on 127.0.0.1. Keep the token private. It gives
+  access to administration, including generation activation. For remote search,
+  use a TLS reverse proxy that allows only the required search routes. Keep
+  diagnostics, metrics, reload and administration on a private network.
+- The production profile (`RAGREP_PROFILE=prod`) rejects HTTP record and
+  source changes with 405. Each service runs as UID 10001 with a read-only
+  root filesystem, configuration and record file. The named volume at
+  `/app/data` must be writable because v0.1.2 opens lock files for writing.
+  The active index uses `/app/data/index`, separate from the image's sample.
+- Each service has a limit of 2 CPUs, 2 GiB of memory and 256 processes.
+  Measure your peak load during publication. Allow disk space for retained
+  generations, a new build, caches and backups. Adjust the shared limits in
+  the base file if necessary. Use `docker compose logs server` for startup
+  errors. The server restarts automatically unless you stop it.
+- Use `docker compose down` to remove the containers and keep the volume.
+  Adding `-v` deletes the volume. The publisher runs only on request. A
+  second publisher exits with code 75 while another job holds the file lock.
+
+### Use your own data and embedding endpoint
+
+Before the first publish, set `RAGREP_RECORDS_FILE` to an absolute path to a
+JSONL file that UID 10001 can read. Put one document on each line with a
+unique string `id` and nonempty `content`. See the [sample](../examples/quickstart/handbook.jsonl).
+This deployment uses one index named `handbook`.
+
+For semantic search, copy the [OpenAI-compatible example](../examples/compose/openai.toml).
+Set `base_url` to the service URL reachable from both containers, including
+its API prefix. Ragrep appends `/embeddings`. Set `model_name` to the served
+model and `dim` to its vector width. Set `RAGREP_CONFIG_FILE` to the absolute
+path of your copy. For a private endpoint, supply its key in
+`RAGREP_OPENAI_API_KEY`. Both services receive it as `OPENAI_API_KEY`.
+The endpoint receives document text and search queries. Use an approved
+endpoint. Start with a new Compose project and volume when changing models.
+
+After startup, query with `mode=semantic`. Check the results and check that
+`degraded` is absent. A 200 response with `degraded="embed_unavailable"`
+means the server used keyword search because embedding failed.
+
+### Publish, reload and roll back
+
+Save the current generation ID and keep a copy of the matching records and
+configuration. Update the input file and run the publisher. A running process
+keeps serving the previous generation until it reloads.
+
+```bash
+previous=$(curl -fsS "$base/ready/loaded" | jq -er .generation)
+docker compose run --rm publisher &&
+  curl -fsS -X POST -H "$auth" "$base/knowledge/reload"
+curl -fsS "$base/ready/loaded"
+```
+
+Compare the loaded generation with the publisher log and run a known search.
+If you replaced the input file by renaming it, the running container can
+retain the old file mount. Recreate the server after a successful publish with
+`docker compose up -d --force-recreate --wait server`. Recreate it after any
+configuration or token change.
+
+A failed reload leaves the previous generation in memory. Do not restart
+until you restore a valid generation on disk. Stop publisher jobs, list
+retained generations and activate the saved ID. This verifies the generation
+and changes the disk pointer and the running index. Restore the matching
+input file separately before the next publish.
+
+```bash
+curl -fsS -H "$auth" "$base/admin/generations" | jq '.generations[].id'
+curl -fsS -X POST -H "$auth" "$base/admin/generations/${previous:?}/activate"
+curl -fsS "$base/ready/loaded"
+```
+
+### Back up and recover
+
+Stop changes to the records and generation while you take a backup. The
+default retention is two generations. Save the input file, configuration,
+Compose files and image revision with each backup. Keep secrets separately.
+Use a private directory outside the repository for the index archive.
+
+```bash
+backup=$(mktemp -d)
+docker compose run --rm -T publisher tar -C /app/data -cf - index > "$backup/index.tar"
+tar -tf "$backup/index.tar"
+```
+
+Copy the archive to durable storage. For recovery, restore the matching files
+and settings. Select an unused project name and port so the original volume
+remains intact. Restore only a trusted archive into the fresh volume.
+
+```bash
+export COMPOSE_PROJECT_NAME="ragrep-restore-$(openssl rand -hex 6)" RAGREP_PORT=8081
+docker compose run --rm -T publisher tar -C /app/data -xf - < "$backup/index.tar"
+docker compose up -d --wait --wait-timeout 60 server
+base="http://127.0.0.1:$RAGREP_PORT"
+curl -fsS "$base/ready/loaded"
+```
+
+Verify the generation and a known authenticated search before you send
+traffic to the replacement. If the archive is unavailable, rebuild from
+the saved records with the publisher.
+
+Run [the deployment test](../script/verify_compose.sh) with
+`script/verify_compose.sh --source` for the public build or
+`script/verify_compose.sh` for the registry image. Each run uses a random
+project and port. It deletes only its own test volume.
+
 ## Container image
 
-Multi-arch (`linux/amd64` and `linux/arm64`) release images are published to
-GitHub Container Registry at `ghcr.io/fntune/ragrep` (tagged by semver and
-`latest`):
-
-```bash
-docker run --rm -p 8080:8080 ghcr.io/fntune/ragrep:latest
-```
-
-The Dockerfile builds the Rust binary and runs:
-
-```bash
-ragrep serve --host 0.0.0.0 --port 8080
-```
-
-The container runs as UID 10001. Mount a writable volume at `/app/data` to
-keep records and indexes when the container is replaced. The image includes
-the source plugins, Node, and Git. Docker checks `/live` for process health.
-Use `/ready/loaded` to check whether a populated index can serve traffic.
+The v0.1.2 image includes the source plugins, Node and Git. It runs
+`ragrep serve --host 0.0.0.0 --port 8080` inside the container. Its default
+health check uses `/live`. Compose also checks `/ready/loaded`.
 
 Before exposing source management or mounting private code, set
 `RAGREP_AUTH_TOKEN` in the container and send it as a bearer token on API
