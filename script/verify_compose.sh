@@ -71,6 +71,9 @@ expect_http 405 /knowledge/records/handbook/rate-limits -X DELETE "${auth[@]}"
 expect_http 405 /knowledge/sources/test -X DELETE "${auth[@]}"
 compose run --rm -T publisher tar -C /app/data -cf - index >"$work/index.tar"
 
+# A running bind mount can retain the old file contents. Publish a new snapshot.
+cp -p "$RAGREP_RECORDS_FILE" "$work/updated.jsonl"
+export RAGREP_RECORDS_FILE="$work/updated.jsonl"
 echo '{"id":"probe","content":"Additional record for reload verification."}' >>"$RAGREP_RECORDS_FILE"
 compose run --rm -T publisher
 check_original
@@ -98,7 +101,7 @@ check_original
 
 # Recover into a fresh volume after discarding only this test project's data.
 compose down -v
-cp examples/quickstart/handbook.jsonl "$RAGREP_RECORDS_FILE"
+export RAGREP_RECORDS_FILE="$work/records.jsonl"
 compose run --rm -T publisher tar -C /app/data -xf - <"$work/index.tar"
 compose up -d --wait --wait-timeout 60 server
 connect_server

@@ -28,16 +28,17 @@ brew install fntune/tap/ragrep
 The v0.1.2 Linux archives work on Debian 13. They require newer glibc symbols
 than Debian 12 provides. On older systems, build from source or use Docker.
 
-To run the authenticated HTTP server, start in a fresh checkout. The public
-build uses the v0.1.2 source. The server listens on the local machine and
-retains the index in a Docker volume. See [Docker Compose](docs/OPERATIONS.md#docker-compose)
-for your own data, a local embedding model, network access and recovery.
+To run the authenticated HTTP server, start in a fresh checkout. Docker Compose
+pulls the public image `ghcr.io/fntune/ragrep:0.1.2` for Linux ARM64 or AMD64.
+The server listens on the local machine and retains the index in a Docker volume.
+See [Docker Compose](docs/OPERATIONS.md#docker-compose) for your own data, a local
+embedding model, network access and recovery. You can also
+[test the image without Compose](docs/OPERATIONS.md#test-the-image-without-compose).
 
 ```bash
 git clone https://github.com/fntune/ragrep && cd ragrep
 export RAGREP_AUTH_TOKEN="$(openssl rand -hex 32)"
-export COMPOSE_FILE=compose.yaml:compose.build.yaml
-docker compose build server
+docker compose pull server
 docker compose run --rm publisher
 docker compose up -d --wait --wait-timeout 60 server
 curl -fsS -H "Authorization: Bearer $RAGREP_AUTH_TOKEN" 'http://127.0.0.1:8080/search?q=RL-1007&mode=grep'

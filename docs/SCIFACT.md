@@ -144,19 +144,18 @@ Use a Docker runtime that routes `host.docker.internal` to the Mac loopback
 interface. The model helper accepts requests only on loopback. It uses the
 [MiniLM snapshot](https://huggingface.co/Xenova/all-MiniLM-L6-v2/tree/751bff37182d3f1213fa05d7196b954e230abad9)
 from the Mac model cache. It checks the model digest before loading.
-The following example uses the public source build. For the measured release image,
-use only `compose.yaml` with registry access.
+The example uses the same public release image as the test.
 
 ```sh
 snapshot="$RAGREP_DATA_DIR/models/models--Xenova--all-MiniLM-L6-v2/snapshots/751bff37182d3f1213fa05d7196b954e230abad9"
 export COMPOSE_PROJECT_NAME="ragrep-scifact-$(openssl rand -hex 5)"
-export COMPOSE_FILE=compose.yaml:compose.build.yaml
+export COMPOSE_FILE=compose.yaml
 export RAGREP_AUTH_TOKEN="$(openssl rand -hex 32)"
 export RAGREP_OPENAI_API_KEY=""
 export RAGREP_PORT=18986
 export RAGREP_CONFIG_FILE="$PWD/scripts/bench/scifact.toml"
 export RAGREP_RECORDS_FILE="$base/input/raw/bench-scifact/records.jsonl"
-docker compose build server
+docker compose pull server
 "$py" scripts/bench/minilm.py "$snapshot" passage &
 passage_pid=$!
 ```
