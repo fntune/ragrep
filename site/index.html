@@ -7,7 +7,7 @@
   <meta name="description" content="Find exact codes and related passages in one ranked list. Run Ragrep on your Mac, in a terminal or as a self-hosted search API.">
   <meta property="og:title" content="Ragrep — Hybrid search from your Mac to production">
   <meta property="og:description" content="Search local files or run your own authenticated search service. See measured latency, memory and CPU use.">
-  <meta property="og:image" content="https://raw.githubusercontent.com/fntune/ragrep/76ffee8b5b0c82e6d4bd58233f022d4c9843d4ed/docs/assets/social-preview.png">
+  <meta property="og:image" content="https://raw.githubusercontent.com/fntune/ragrep/bea210220a47f5d46ad0d0535472fbf4d4ef7223/docs/assets/social-preview.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="site.css">
@@ -49,7 +49,7 @@
     <section class="wrap" id="benchmarks" aria-label="Benchmarks">
       <div class="bench-head">
         <h2>Hybrid search <span>/</span> 5,183 SciFact documents</h2>
-        <a href="https://github.com/fntune/ragrep/blob/76ffee8b5b0c82e6d4bd58233f022d4c9843d4ed/docs/SCIFACT.md">Method and results ↗</a>
+        <a href="https://github.com/fntune/ragrep/blob/main/docs/SCIFACT.md">Method and results ↗</a>
       </div>
       <dl class="metrics">
         <div><dt>Mac median</dt><dd>7.26 <small>ms</small></dd></div>
@@ -108,7 +108,7 @@
           <p>The Apple Silicon download contains the command-line tool and source plugins. The desktop app requires a source build on macOS 26 or later.</p>
           <div class="actions">
             <a class="btn primary" href="https://github.com/fntune/ragrep/releases/download/v0.1.2/ragrep-aarch64-apple-darwin.tar.gz"><svg aria-hidden="true"><use href="#download"/></svg>Mac CLI · ARM64</a>
-            <a class="text-link" href="https://github.com/fntune/ragrep/blob/76ffee8b5b0c82e6d4bd58233f022d4c9843d4ed/macos/README.md#build-and-run">Build the Mac app ↗</a>
+            <a class="text-link" href="https://github.com/fntune/ragrep/blob/bea210220a47f5d46ad0d0535472fbf4d4ef7223/macos/README.md#build-and-run">Build the Mac app ↗</a>
           </div>
           <p class="note">The desktop app supports Spotlight and Shortcuts. You can grant access to each source separately.</p>
         </div>
@@ -126,18 +126,17 @@
       <article class="step" id="server">
         <h3>Deploy Server</h3>
         <div>
-          <p>Build the v0.1.2 server with Docker Compose. One process builds the index. The server reads it from a persistent volume and rejects record changes over HTTP.</p>
+          <p>Use Docker Compose to pull the public image <code>ghcr.io/fntune/ragrep:0.1.2</code> for Linux ARM64 or AMD64. One process builds the index. The server reads it from a persistent volume and rejects record changes over HTTP.</p>
           <div class="command"><code>git clone https://github.com/fntune/ragrep &amp;&amp; cd ragrep
-git checkout --detach 76ffee8b5b0c82e6d4bd58233f022d4c9843d4ed
+git checkout --detach bea210220a47f5d46ad0d0535472fbf4d4ef7223
 export RAGREP_AUTH_TOKEN="$(openssl rand -hex 32)"
-export COMPOSE_FILE=compose.yaml:compose.build.yaml
-docker compose build server
+docker compose pull server
 docker compose run --rm publisher
 docker compose up -d --wait --wait-timeout 60 server</code></div>
           <p>In the same terminal, search the sample handbook for an error code.</p>
           <div class="command"><code>curl -fsS -H "Authorization: Bearer $RAGREP_AUTH_TOKEN" 'http://127.0.0.1:8080/search?q=RL-1007&amp;mode=grep'</code></div>
           <p class="note">The sample uses hash vectors. Configure an embedding model for semantic search. Keep the token private. It permits administrative operations. For remote use, expose only the required search routes through a TLS proxy.</p>
-          <a class="text-link" href="https://github.com/fntune/ragrep/blob/76ffee8b5b0c82e6d4bd58233f022d4c9843d4ed/docs/OPERATIONS.md#docker-compose">Server operations ↗</a>
+          <a class="text-link" href="https://github.com/fntune/ragrep/blob/main/docs/OPERATIONS.md#docker-compose">Server operations ↗</a>
         </div>
       </article>
     </section>

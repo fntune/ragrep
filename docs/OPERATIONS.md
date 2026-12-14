@@ -135,19 +135,13 @@ project name for each step. Docker Compose v2, OpenSSL, curl and jq are required
 ### Start with the sample records
 
 Set a private access token. Keep it in a secret store for later operations.
-The public [build configuration](../compose.build.yaml) builds both services
-from [the v0.1.2 commit](https://github.com/fntune/ragrep/commit/18c87df47b7b0e3fc0bd961f1cfe577bde942092).
-The build needs Internet access. It does not require a GitHub account.
+Both services use the public image `ghcr.io/fntune/ragrep:0.1.2`. Compose selects
+the image by its multi-platform SHA-256 digest. No registry login is required.
 
 ```bash
 export RAGREP_AUTH_TOKEN="$(openssl rand -hex 32)"
-export COMPOSE_FILE=compose.yaml:compose.build.yaml
-docker compose build server
+docker compose pull server
 ```
-
-If you have pull access to the restricted GitHub Container Registry package,
-omit the last two commands. The base file selects the v0.1.2 image by its
-multi-platform SHA-256 digest. An anonymous registry pull can fail with HTTP 401.
 
 Build the first index with the one-time publisher. Start the HTTP server and
 wait until it loads the index. The host port defaults to 8080. Set
@@ -185,6 +179,34 @@ requires both a live process and a loaded index. On a new volume, `/live` and
   Adding `-v` deletes the volume. The publisher runs only on request. A
   second publisher exits with code 75 while another job holds the file lock.
 
+### Optional source build
+
+To build from [the v0.1.2 source](https://github.com/fntune/ragrep/commit/18c87df47b7b0e3fc0bd961f1cfe577bde942092)
+instead, set the access token as shown above. Replace the pull command with
+the following two commands. Keep the [build configuration](../compose.build.yaml)
+in the same shell for all subsequent commands.
+
+```bash
+export COMPOSE_FILE=compose.yaml:compose.build.yaml
+docker compose build server
+```
+
+### Test the image without Compose
+
+To try the eight bundled records without a checkout, use a free port on
+the local host. This example removes the container when you stop it.
+Use Compose above to retain your own index.
+
+```bash
+export RAGREP_AUTH_TOKEN="$(openssl rand -hex 32)"
+docker run -d --rm --name ragrep-sample -p 127.0.0.1:8080:8080 \
+  -e RAGREP_AUTH_TOKEN -e RAGREP_AUTH_MODE=bearer -e RAGREP_PROFILE=prod \
+  ghcr.io/fntune/ragrep:0.1.2
+curl -fsS --retry 5 --retry-connrefused http://127.0.0.1:8080/ready/loaded
+curl -fsS -H "Authorization: Bearer $RAGREP_AUTH_TOKEN" 'http://127.0.0.1:8080/search?q=RL-1007&mode=grep'
+docker stop ragrep-sample
+```
+
 ### Use your own data and embedding endpoint
 
 Before the first publish, set `RAGREP_RECORDS_FILE` to an absolute path to a
@@ -207,32 +229,36 @@ means the server used keyword search because embedding failed.
 
 ### Publish, reload and roll back
 
-Save the current generation ID and keep a copy of the matching records and
-configuration. Update the input file and run the publisher. A running process
-keeps serving the previous generation until it reloads.
+Save the current generation ID, records and configuration. A running container
+can retain the old contents of a mounted file. Write each complete update to
+a new file that UID 10001 can read. Replace `/path/to/records-v2.jsonl` below
+with its absolute path. The server continues to serve the previous generation
+until it reloads.
 
 ```bash
 previous=$(curl -fsS "$base/ready/loaded" | jq -er .generation)
+previous_records=${RAGREP_RECORDS_FILE:-"$PWD/examples/quickstart/handbook.jsonl"}
+export RAGREP_RECORDS_FILE=/path/to/records-v2.jsonl
 docker compose run --rm publisher &&
   curl -fsS -X POST -H "$auth" "$base/knowledge/reload"
 curl -fsS "$base/ready/loaded"
 ```
 
 Compare the loaded generation with the publisher log and run a known search.
-If you replaced the input file by renaming it, the running container can
-retain the old file mount. Recreate the server after a successful publish with
-`docker compose up -d --force-recreate --wait server`. Recreate it after any
-configuration or token change.
+The server reads the new index after reload. To mount the new records file
+in the server too, run `docker compose up -d --force-recreate --wait server`
+after verification. Recreate the server after any configuration or token change.
 
 A failed reload leaves the previous generation in memory. Do not restart
 until you restore a valid generation on disk. Stop publisher jobs, list
 retained generations and activate the saved ID. This verifies the generation
-and changes the disk pointer and the running index. Restore the matching
-input file separately before the next publish.
+and changes the disk pointer and the running index. Select the matching
+records file again before the next publish.
 
 ```bash
 curl -fsS -H "$auth" "$base/admin/generations" | jq '.generations[].id'
-curl -fsS -X POST -H "$auth" "$base/admin/generations/${previous:?}/activate"
+curl -fsS -X POST -H "$auth" "$base/admin/generations/${previous:?}/activate" &&
+  export RAGREP_RECORDS_FILE="${previous_records:?}"
 curl -fsS "$base/ready/loaded"
 ```
 
@@ -266,7 +292,7 @@ traffic to the replacement. If the archive is unavailable, rebuild from
 the saved records with the publisher.
 
 Run [the deployment test](../script/verify_compose.sh) with
-`script/verify_compose.sh --source` for the public build or
+`script/verify_compose.sh --source` for the source build or
 `script/verify_compose.sh` for the registry image. Each run uses a random
 project and port. It deletes only its own test volume.
 
