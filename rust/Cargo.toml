@@ -31,7 +31,7 @@ ragrep-engine = { path = "engine", version = "0.1.0" }
 # core data + math
 libc = "0.2"
 rayon = "1"
-sha2 = "0.10"
+sha2 = "0.11"
 time = { version = "0.3", features = ["macros", "formatting", "parsing"] }
 base64 = "0.22"
 
