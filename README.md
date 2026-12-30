@@ -82,12 +82,19 @@ ragrep "RL-1007"                           # exact codes still rank first
 ragrep "account" -f team=identity --json   # metadata filter, JSON for scripts and agents
 ```
 
-Serve the same index over HTTP:
+To search the same index over HTTP, start the server in the demo directory.
 
 ```bash
-ragrep serve --port 8080 &                                           # JSON API on port 8080
-curl "http://localhost:8080/search?q=refund+policy&mode=hybrid&n=3"  # the same search, as JSON
+ragrep serve --host 127.0.0.1 --port 8080
 ```
+
+Wait for `listening on http://127.0.0.1:8080`. Run this query in a second terminal.
+
+```bash
+curl -fsS "http://127.0.0.1:8080/search?q=refund+policy&mode=hybrid&n=3"
+```
+
+The first result is `Refund policy`. Press Ctrl+C in the first terminal to stop the server.
 
 The `hash` embedder shows the workflow, not real semantic quality. For that, set `[embedding] provider` to `voyage`, `openai` or `gemini` and put the key in `.env`, or point `openai` at a model server on your own machine. See [Providers](docs/REFERENCE.md#providers).
 
